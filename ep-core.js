@@ -14,8 +14,6 @@ const GOALS=`1. Teilnahme an mindestens drei Betriebserkundungen nach Interesse
 
 4. Eigenständige Suche nach einem Praktikumsplatz entsprechend den persönlichen Interessen für Klasse 8
 
-5. Teilnahme an mindestens einer Veranstaltung der SCHAU-REIN!-Woche („Woche der offenen Unternehmen“) in Klasse 8
-
 Hilfreiche Internetangebote zur Berufsorientierung und Bewerbung:
 BERUFENET, Check-U (Berufswahltest) und meinBERUF GO auf www.arbeitsagentur.de`;
 const safe=s=>String(s||'').replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').trim().slice(0,110)||'Unbekannt';
@@ -149,7 +147,7 @@ function green(pageinfo){
 async function indexPdfs(files,kind,onlyClass='',onProgress=null){
  const index=new Map(),warnings=[];
  for(let fidx=0;fidx<files.length;fidx++){const file=files[fidx],doc=await PDF.PDFDocument.load(await bytes(file)),pageCount=doc.getPageCount();for(let n=0;n<pageCount;n++){
-  const page=doc.getPages()[n],p=pageSegments(page),parsedClass=cls(p.text.match(/AC\s*[-–]?\s*Einheit\s*:\s*[^\n]*?\b(\d{1,2}[a-z])\b/i)?.[1]),testFile=/AC\s*[-–]?\s*Einheit\s*:\s*PA\s*2026\s*Test\b/i.test(p.text),klass=testFile?cls(onlyClass):parsedClass,id=ident(p.text,kind);
+  const page=doc.getPages()[n],p=pageSegments(page),parsedClass=cls(p.text.match(/AC\s*[-–]?\s*Einheit\s*:\s*[^\n]*?\b(\d{1,2}[a-z])\b/i)?.[1]),fileClass=cls(file.name.match(/\b(\d{1,2}[a-z])\b/i)?.[1]),klass=parsedClass||fileClass||cls(onlyClass),id=ident(p.text,kind);
   if(onlyClass&&klass&&klass!==onlyClass){if(onProgress)onProgress({kind,file:file.name,fileIndex:fidx,fileCount:files.length,page:n+1,pageCount});if(onProgress&&n%5===0)await new Promise(r=>setTimeout(r,0));continue;}
   if(!klass||!id){warnings.push(`${kind} ${file.name} Seite ${n+1}: Klasse/ID nicht eindeutig – Seite nicht zugeordnet.`);if(onProgress)onProgress({kind,file:file.name,fileIndex:fidx,fileCount:files.length,page:n+1,pageCount});if(onProgress&&n%5===0)await new Promise(r=>setTimeout(r,0));continue;}
   const key=`${klass}:${id}`;if(index.has(key)){index.set(key,null);warnings.push(`${kind} ${klass} ID ${id}: doppelt, nicht zugeordnet.`);}else index.set(key,{file,page:n,info:p,assessment:kind==='KP'?green(p):null});
@@ -193,14 +191,14 @@ async function trimImage(imgBytes){
  }finally{URL.revokeObjectURL(url);}
 }
 const trimmedSignatures=new WeakMap();
-async function signature(pdf,raw){if(!raw)return null;let trimmed=trimmedSignatures.get(raw);if(!trimmed){trimmed=await trimImage(raw);trimmedSignatures.set(raw,trimmed);}return pdf.embedPng(trimmed);}
+async function signature(pdf,raw){if(!raw)return null;let trimmed=raw;if(typeof document!=='undefined'&&typeof Image!=='undefined'&&typeof URL?.createObjectURL==='function'){trimmed=trimmedSignatures.get(raw);if(!trimmed){trimmed=await trimImage(raw);trimmedSignatures.set(raw,trimmed);}}return pdf.embedPng(trimmed);}
 function drawFit(page,s,x,top,maxWidth,base=9,min=5.7){if(!s)return;const font=page.docFont||null;let sz=base;while(sz>min&&s.length*sz*.52>maxWidth)sz-=.25;page.drawText(String(s),{x,y:page.getHeight()-top-sz,size:sz,color:PDF.rgb(0,0,0),maxWidth});}
 function drawImage(page,img,x,top,width,height){if(!img)return;const scale=Math.min(width/img.width,height/img.height);const w=img.width*scale,h=img.height*scale;page.drawImage(img,{x:x+(width-w)/2,y:page.getHeight()-top-height+(height-h)/2,width:w,height:h});}
 async function buildEP(student,settings,assessment,template,signBytes){
  const pdf=await PDF.PDFDocument.load(template),form=pdf.getForm();
  // Auch leere Formularfelder bekommen eine feste, lesbare Schriftgröße.
  normalizeTextFields(form);
- for(const [key,value] of Object.entries({'Name Schülerin Schüler':student.name,'Klasse':student.cls,'Name Schule':settings.school,'Geburtsdatum':student.birth,'persönliche Stärken Start':assessment?.hasValues?assessment.strengths.join(', '):FALLBACK,'BO Ziele Start':settings.goals||''}))adjustField(form,key,value);
+ for(const [key,value] of Object.entries({'Name Schülerin Schüler':student.name,'Klasse':student.cls,'Name Schule':settings.school,'Geburtsdatum':student.birth,'persönliche Stärken Start':assessment?.strengths?.length?assessment.strengths.join(', '):assessment?.hasValues?'Keine Merkmale mit hoher Ausprägung erkannt':FALLBACK,'BO Ziele Start':settings.goals||''}))adjustField(form,key,value);
  const activities=boActivities(student,settings);
  for(const [i,entry] of activities.slice(0,BO_TEMPLATE_ROWS).entries()){
   const row=i+1;adjustField(form,`BO${row} Datum`,shortDate(entry.date));
@@ -220,13 +218,13 @@ function labelPosition(info,txt){return info.blocks.find(b=>b.text.includes(txt)
 function ptsFromRaw(b){return {x:68.04+.736564974*b.x,top:15+.736564974*b.y};}
 async function annotate(item,kind,student,settings,signBytes){
  const source=await PDF.PDFDocument.load(await bytes(item.file)),pdf=await PDF.PDFDocument.create();const [page]=await pdf.copyPages(source,[item.page]);pdf.addPage(page);
- const info=item.info,add=(label,value,topOffset=-18,width=130,base=9)=>{const r=labelPosition(info,label);if(!r||!value)return;const p=ptsFromRaw(r);drawFit(page,value,p.x-2,p.top+topOffset,width,base,5.4);};
+ const info=item.info,add=(label,value,topOffset=-18,width=130,base=9)=>{if(!value)return;const r=labelPosition(info,label);if(!r)throw Error(kind+': Beschriftungsfeld „'+label+'“ wurde in Seite '+(item.page+1)+' nicht erkannt.');const p=ptsFromRaw(r);drawFit(page,value,p.x-2,p.top+topOffset,width,base,5.4);};
  add('Name Schüler/in',student.name,-18,125,9.1);
  add('Name Projektmitarbeiter/in',settings.staff,-18,130,8.8);
  if(kind==='PV'){
-  const raw=labelPosition(info,'Name:');if(raw){const p=ptsFromRaw(raw);if(p.top<200)drawFit(page,student.name,p.x+34,p.top-4,220,9,5.5);}
+  const raw=labelPosition(info,'Name:');if(!raw)throw Error('PV: oberes Namensfeld „Name:“ wurde in Seite '+(item.page+1)+' nicht erkannt.');const p=ptsFromRaw(raw);if(p.top<200)drawFit(page,student.name,p.x+34,p.top-4,220,9,5.5);else throw Error('PV: oberes Namensfeld liegt unerwartet.');
  }
- if(signBytes){const r=labelPosition(info,'Unterschrift Projektmitarbeiter/in');if(r){const p=ptsFromRaw(r);drawImage(page,await signature(pdf,signBytes),p.x+2,p.top-39,125,30);}}
+ if(signBytes){const r=labelPosition(info,'Unterschrift Projektmitarbeiter/in');if(!r)throw Error(kind+': Unterschriftsfeld wurde in Seite '+(item.page+1)+' nicht erkannt.');const p=ptsFromRaw(r);drawImage(page,await signature(pdf,signBytes),p.x+2,p.top-39,125,30);}
  return pdf.save({useObjectStreams:false});
 }
 async function mergePdf(parts,onProgress=null){
