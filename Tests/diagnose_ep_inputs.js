@@ -32,3 +32,5 @@ const terms=['Name Schüler/in','Name Schüler','Name Projektmitarbeiter/in','Un
 // Also verifies the EP's own signature and PV-without-KP code paths.
 
 // Rerun after correcting the source-level integration assertion.
+
+// Trigger regression checks after restoring the conservative real-PDF class mapping.
