@@ -31,7 +31,7 @@
         input.files = transfer.files;
         input.dispatchEvent(new Event("change", { bubbles: true }));
       }
-      button.textContent = "Dummy-KP und Dummy-PV geladen";
+      button.textContent = "Dummy-Kompetenzprofile und Dummy-Profilvergleiche geladen";
     } catch (error) {
       button.textContent = "Laden fehlgeschlagen – erneut versuchen";
       const status = document.getElementById("epImportStatus");
