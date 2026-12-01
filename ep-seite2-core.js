@@ -15,7 +15,7 @@ const EPSeite2Core = (()=>{
   for(const field of form.getFields()){
    if(!(field instanceof PDFLib.PDFTextField))continue;
    const name=field.getName();
-   const size=/^BO\\d+ Datum$/.test(name)?7.6:/^BO\\d+/.test(name)||/^BOFort_/.test(name)?8.2:9.5;
+   const size=/^BO[0-9]+ Datum$/.test(name)?7.6:/^BO[0-9]+/.test(name)||/^BOFort_/.test(name)?8.2:9.5;
    setFieldFont(field,size);
   }
  }
