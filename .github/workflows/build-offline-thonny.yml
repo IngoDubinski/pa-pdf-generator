@@ -1,0 +1,275 @@
+name: Offline-Thonny-Paket bauen
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/build-offline-thonny.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Repository auschecken
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Offline-Paket vorbereiten
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="1.6.20"
+          DATE="01.12.2026"
+          FOLDER="PA-Tools_Thonny_Offline_v\${VERSION}"
+          mkdir -p "build/\${FOLDER}"
+
+          rsync -a ./ "build/\${FOLDER}/" \
+            --exclude='.git/' \
+            --exclude='.github/' \
+            --exclude='Tests/' \
+            --exclude='admin.js' \
+            --exclude='*.zip' \
+            --exclude='README.md' \
+            --exclude='PA_Tools_offline_starten.py' \
+            --exclude='START_HIER.txt' \
+            --exclude='OFFLINE_README.md'
+
+          cat > "build/\${FOLDER}/access.js" <<'EOF'
+          /* Offline-Ausgabe: Alle Werkzeuge laufen lokal auf 127.0.0.1. */
+          const PAAccess = Object.freeze({
+            allowed: () => true,
+            isPermanent: () => true,
+            currentToken: () => '',
+            state: () => 'admin',
+            requireLink: () => true,
+            permanent: 'offline-only'
+          });
+          EOF
+
+          cat > "build/\${FOLDER}/admin.html" <<'EOF'
+          <!doctype html>
+          <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+          <title>Offline-Verwaltung · Praxisberater-Tools</title><link rel="stylesheet" href="style.css?v=165"></head>
+          <body><header><div class="wrap"><h1>Praxisberater-Tools · Offline</h1></div></header>
+          <main class="wrap"><section class="panel"><h2>Offline-Version</h2>
+          <p>Die Freigabelink- und GitHub-Administration wird ausschließlich in der Online-Version verwendet.</p>
+          <p>Alle Arbeitswerkzeuge sind in dieser Offline-Ausgabe bereits lokal freigeschaltet.</p>
+          <p><a href="index.html">Zur Übersicht</a></p></section></main></body></html>
+          EOF
+
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          root = Path("build/PA-Tools_Thonny_Offline_v1.6.20")
+          p = root / "index.html"
+          s = p.read_text(encoding="utf-8")
+          replacements = [
+              ("Der Zugang erfolgt über einen persönlichen, zeitlich befristeten Link, den du vom Administrator erhältst.",
+               "Die Offline-Version benötigt keinen Freigabelink. Alle Werkzeuge stehen direkt auf diesem PC zur Verfügung."),
+              ("Die Datenverarbeitung erfolgt lokal im Browser. GitHub Pages liefert nur die Programmdateien und leeren Vorlagen; Excel- und PDF-Daten werden nicht an einen Server übertragen. Der Quellcode ist einsehbar. Das Projekt ist inspiriert von <a href=\"https://opensource.bulkpdf.de/de\" target=\"_blank\" rel=\"noopener noreferrer\">BulkPDF (Open Source)</a>.",
+               "Die Verarbeitung erfolgt vollständig lokal im Browser. Der kleine Python-Server ist ausschließlich unter 127.0.0.1 erreichbar. Excel-, PDF- und Schülerdaten werden nicht ins Internet übertragen. Für die Nutzung ist keine Internetverbindung erforderlich."),
+              ("Zum Öffnen ist ein freigegebener Link erforderlich.",
+               "Offline-Modus aktiv: Alle Werkzeuge sind freigeschaltet."),
+              ("v1.6.19 · 20.11.2026", "Offline v1.6.20 · 01.12.2026"),
+          ]
+          for old, new in replacements:
+              if old not in s:
+                  raise SystemExit("Erwarteter Text in index.html fehlt: " + old[:80])
+              s = s.replace(old, new)
+          s = re.sub(r'<p class="access-note">.*?</p>', '', s, flags=re.S)
+          p.write_text(s, encoding="utf-8")
+          PY
+
+          cat > "build/\${FOLDER}/PA_Tools_offline_starten.py" <<'PY'
+          """Praxisberater-Tools Offline v1.6.20 – Start über Thonny (F5).
+          Python 3.8+, nur Standardbibliothek. Server nur auf 127.0.0.1.
+          Port 8765 bleibt fest, damit das Browserprofil erhalten bleibt.
+          """
+          from __future__ import annotations
+          from functools import partial
+          from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+          from pathlib import Path
+          import threading
+          import tkinter as tk
+          from tkinter import messagebox
+          import webbrowser
+
+          ROOT = Path(__file__).resolve().parent
+          HOST = "127.0.0.1"
+          PORT = 8765
+          PAGES = [
+              ("Übersicht", "index.html"),
+              ("1. PA-Drucktool", "tool.html"),
+              ("2. EP Generator", "ep-generator.html"),
+              ("3. EP 2. Seite", "ep-seite2.html"),
+              ("4. Antrag BE (Beta)", "antrag-be.html"),
+              ("Mein Profil", "profil.html"),
+          ]
+
+          class QuietHandler(SimpleHTTPRequestHandler):
+              def __init__(self, *args, **kwargs):
+                  super().__init__(*args, directory=str(ROOT), **kwargs)
+              def log_message(self, fmt, *args):
+                  pass
+
+          class LocalServer(ThreadingHTTPServer):
+              allow_reuse_address = True
+              daemon_threads = True
+
+          def main():
+              try:
+                  server = LocalServer((HOST, PORT), QuietHandler)
+              except OSError as exc:
+                  root = tk.Tk()
+                  root.withdraw()
+                  messagebox.showerror(
+                      "Praxisberater-Tools Offline",
+                      f"Der lokale Port {PORT} ist bereits belegt.\n"
+                      "Bitte ein noch geöffnetes Offline-Tool-Fenster schließen "
+                      "und erneut starten.\n\n"
+                      f"Technischer Hinweis: {exc}",
+                  )
+                  root.destroy()
+                  return
+
+              worker = threading.Thread(
+                  target=server.serve_forever, kwargs={"poll_interval": 0.25}, daemon=True
+              )
+              worker.start()
+              root = tk.Tk()
+              root.title("Praxisberater-Tools · Offline v1.6.20")
+              root.geometry("470x430")
+              root.minsize(410, 360)
+              frame = tk.Frame(root, padx=18, pady=14)
+              frame.pack(fill="both", expand=True)
+              tk.Label(frame, text="Praxisberater-Tools",
+                       font=("Segoe UI", 17, "bold")).pack(anchor="w")
+              tk.Label(
+                  frame,
+                  text="Offline-Betrieb auf diesem PC\n"
+                       "Keine Internetverbindung und keine Anmeldung erforderlich.",
+                  justify="left", wraplength=420,
+              ).pack(anchor="w", pady=(5, 14))
+
+              def open_page(path):
+                  webbrowser.open(f"http://{HOST}:{PORT}/{path}")
+
+              for label, page in PAGES:
+                  tk.Button(frame, text=label, command=partial(open_page, page)).pack(
+                      fill="x", pady=3
+                  )
+
+              tk.Label(
+                  frame,
+                  text="Daten bleiben lokal im Browserprofil. Für einen PC-Wechsel "
+                       "bitte in „Mein Profil“ eine JSON-Sicherung exportieren.\n\n"
+                       "Dieses Fenster geöffnet lassen, solange die Werkzeuge genutzt werden.",
+                  justify="left", wraplength=420,
+              ).pack(anchor="w", pady=(14, 4))
+
+              def stop():
+                  server.shutdown()
+                  server.server_close()
+                  root.destroy()
+
+              root.protocol("WM_DELETE_WINDOW", stop)
+              root.after(250, lambda: open_page("index.html"))
+              root.mainloop()
+
+          if __name__ == "__main__":
+              main()
+          PY
+
+          cat > "build/\${FOLDER}/START_HIER.txt" <<'EOF'
+          PRAXISBERATER-TOOLS – OFFLINE v1.6.20
+          =====================================
+
+          1. ZIP vollständig in einen eigenen Ordner entpacken.
+          2. Thonny öffnen.
+          3. PA_Tools_offline_starten.py in Thonny öffnen.
+          4. F5 drücken.
+          5. Das kleine Startfenster geöffnet lassen. Die Werkzeuge öffnen sich im Browser.
+
+          Voraussetzungen:
+          - Windows 11 empfohlen
+          - Python 3.8 oder neuer (in Thonny enthalten)
+          - Keine pip-Installation, keine Adminrechte und kein Internet erforderlich.
+
+          WICHTIG:
+          - Den gesamten entpackten Ordner zusammenlassen.
+          - Port 8765 nicht ändern: So bleiben Profil und Unterschrift im gleichen Browserprofil.
+          - Das Startfenster erst schließen, wenn die Arbeit beendet ist.
+          - Das persönliche Profil regelmäßig über „Mein Profil“ als JSON exportieren.
+          - Schülerdateien und erzeugte PDFs lokal speichern; niemals in GitHub hochladen.
+          EOF
+
+          cat > "build/\${FOLDER}/OFFLINE_README.md" <<'EOF'
+          # Praxisberater-Tools Offline v1.6.20
+
+          Diese Ausgabe enthält den aktuellen Stand der Webwerkzeuge aus dem Repository und startet sie lokal über Thonny.
+
+          ## Start
+          ZIP vollständig entpacken, PA_Tools_offline_starten.py in Thonny öffnen und F5 drücken. Das Startfenster geöffnet lassen. Die Anwendung öffnet sich unter http://127.0.0.1:8765.
+
+          ## Offline und Datenschutz
+          - Der lokale HTTP-Server bindet ausschließlich an 127.0.0.1.
+          - Die Verarbeitung von Excel- und PDF-Dateien erfolgt im Browser auf diesem PC.
+          - Für die Nutzung wird keine Internetverbindung benötigt.
+          - Es sind keine Schülerdaten in diesem Paket enthalten.
+          - Freigabelink- und GitHub-Administration sind in der Offline-Ausgabe deaktiviert; alle Arbeitswerkzeuge sind lokal freigeschaltet.
+          - Das persönliche Profil und die Unterschrift liegen im lokalen Browserprofil. Über Mein Profil regelmäßig eine JSON-Sicherung exportieren.
+
+          ## Enthalten
+          PA-Drucktool, EP Generator, EP 2. Seite, Antrag BE (Beta), Profilverwaltung, Hilfeseiten, lokale Bibliotheken und PDF-Vorlagen einschließlich fiktiver Testdaten.
+
+          ## Wichtig
+          Den kompletten Ordner zusammenlassen. Port 8765 ist absichtlich fest, damit gespeicherte Profildaten und Unterschrift beim nächsten Start unter derselben lokalen Browseradresse wieder verfügbar sind. Das Startfenster erst schließen, wenn die Arbeit beendet ist.
+          EOF
+
+          cat > "build/\${FOLDER}/OFFLINE_VERSION.txt" <<EOF
+          Praxisberater-Tools Offline v\${VERSION}
+          Stand: \${DATE}
+          Quelle: GitHub main zum Zeitpunkt des Paketbaus
+          Offline-Modus: lokaler HTTP-Server auf 127.0.0.1:8765
+          EOF
+
+          test -f "build/\${FOLDER}/ep-core.js"
+          test -f "build/\${FOLDER}/ep-testdaten.js"
+          test -f "build/\${FOLDER}/Vorlagen/Testdaten/KP_Test_PA_2026.pdf"
+          test -f "build/\${FOLDER}/Vorlagen/Testdaten/PV_Test_PA_2026.pdf"
+          test ! -f "build/\${FOLDER}/admin.js"
+          grep -q "Offline-Version benötigt keinen Freigabelink" "build/\${FOLDER}/index.html"
+
+          cd build
+          zip -qr "../PA-Tools_Thonny_Offline_v\${VERSION}.zip" "\${FOLDER}"
+          cd ..
+          ls -lh "PA-Tools_Thonny_Offline_v\${VERSION}.zip"
+
+      - name: GitHub-Release mit ZIP veröffentlichen
+        env:
+          GH_TOKEN: \${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="thonny-v1.6.20-20261201"
+          FILE="PA-Tools_Thonny_Offline_v1.6.20.zip"
+          NOTES="$(mktemp)"
+          cat > "$NOTES" <<'EOF'
+          Aktualisierte Offline-Thonny-Ausgabe auf Basis des aktuellen Praxisberater-Tools-Repositorys (Stand 01.12.2026).
+
+          - PA-Drucktool, EP Generator, EP 2. Seite und Antrag BE (Beta)
+          - Aktuelle EP/KP/PV-Erkennung einschließlich Stärkenerkennung, Beschriftung und Unterschrift
+          - Aktuelle Vorlagen, Hilfeseiten und fiktive KP/PV-Testdaten
+          - Lokaler Start über Thonny (F5), Server ausschließlich auf 127.0.0.1
+          - Keine Freigabelink-Verwaltung, keine Schülerdaten und keine Internetverbindung für den Betrieb erforderlich
+          EOF
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$FILE" --clobber
+          else
+            gh release create "$TAG" "$FILE" --title "Praxisberater-Tools Offline v1.6.20" --notes-file "$NOTES"
+          fi
