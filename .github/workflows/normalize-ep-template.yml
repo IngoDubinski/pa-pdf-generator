@@ -35,8 +35,8 @@ jobs:
                 : name === 'persönliche Stärken Start' ? 8.5
                 : name === 'BO Ziele Start' ? 8.2 : 9.5;
               const da = '/Helv ' + size + ' Tf 0 g';
-              field.setFontSize(size);
               field.acroField.setDefaultAppearance(da);
+              field.setFontSize(size);
               for (const widget of field.acroField.getWidgets()) {
                 widget.dict.set(PDFName.of('DA'), PDFString.of(da));
               }
