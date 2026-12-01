@@ -81,10 +81,11 @@ async function excel(file){
 function decodedStream(raw){return new TextDecoder('latin1').decode(PDF.decodePDFRawStream(raw).decode());}
 function pageContent(page){let c=page.node.Contents();if(c instanceof PDF.PDFArray)return [...Array(c.size())].map((_,i)=>decodedStream(c.lookup(i))).join('\n');return decodedStream(c);}
 function textOrigin(block){
- const tm=[...block.matchAll(/-?[\\d.]+\\s+-?[\\d.]+\\s+-?[\\d.]+\\s+-?[\\d.]+\\s+(-?[\\d.]+)\\s+(-?[\\d.]+)\\s+Tm\\b/g)].find(m=>Math.abs(+m[1])>1e-6||Math.abs(+m[2])>1e-6);
- const td=block.match(/(-?[\\d.]+)\\s+(-?[\\d.]+)\\s+Td/);
+ const tm=[...block.matchAll(/-?[\d.]+\s+-?[\d.]+\s+-?[\d.]+\s+-?[\d.]+\s+(-?[\d.]+)\s+(-?[\d.]+)\s+Tm\b/g)].find(m=>Math.abs(+m[1])>1e-6||Math.abs(+m[2])>1e-6);
+ const td=block.match(/(-?[\d.]+)\s+(-?[\d.]+)\s+Td/);
  return {x:tm?+tm[1]:(td?+td[1]:null),y:tm?+tm[2]:(td?-Number(td[2]):null)};
 }
+
 function pageSegments(page){
  const font=page.node.Resources()?.lookup(PDF.PDFName.of('Font')),maps={};if(font)for(const k of font.keys()){
   const f=font.lookup(k),u=f?.lookup(PDF.PDFName.of('ToUnicode'));if(!u)continue;
