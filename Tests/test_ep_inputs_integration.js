@@ -66,6 +66,6 @@ test('EP: Mitarbeitername und Unterschrift werden ebenfalls eingebettet',async()
 test('App wartet auf Unterschrift und beschriftet PV unabhängig vom KP',()=>{
  const app=fs.readFileSync(path.join(root,'ep-app.js'),'utf8');
  assert.match(app,/await signatureReady/);
- assert.match(app,/if\\(docs\\.includes\\('KP'\\)&&kp\\)/);
- assert.match(app,/if\\(docs\\.includes\\('PV'\\)&&pv\\)/);
+ assert.match(app,/if\(docs\.includes\('KP'\)&&kp\)/);
+ assert.match(app,/if\(docs\.includes\('PV'\)&&pv\)/);
 });
