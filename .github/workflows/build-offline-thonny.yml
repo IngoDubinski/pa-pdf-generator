@@ -83,6 +83,23 @@ jobs:
               s = s.replace(old, new)
           s = re.sub(r'<p class="access-note">.*?</p>', '', s, flags=re.S)
           p.write_text(s, encoding="utf-8")
+
+          p = root / "architektur.html"
+          s = p.read_text(encoding="utf-8")
+          architecture_replacements = [
+              ("Datenfluss: Browser statt Cloud", "Datenfluss: vollständig lokal"),
+              ("GitHub Pages", "Lokaler Python-Server"),
+              ("Die Browser-App fordert nur ihre Programmdateien und die nicht ausgefüllten Vorlagen über das Netz an. Das Hochladen personenbezogener Dateien gehört nicht zum Programmablauf.",
+               "Der lokale Python-Server liefert Programmdateien und leere Vorlagen ausschließlich an den Browser auf demselben PC. Excel-, KP-/PV-Dateien und Unterschrift werden nur lokal verarbeitet und nicht über das Netzwerk übertragen."),
+              ("Freigabelinks bei statischem Hosting sind kein serverseitiger Zugriffsschutz. Daher niemals ausgefüllte Schülerdokumente in das öffentliche GitHub-Repository legen.",
+               "Der Server ist ausschließlich unter 127.0.0.1 erreichbar; andere Geräte im Netzwerk können nicht zugreifen. Ausgefüllte Schülerdokumente gehören nicht in öffentliche Repositories."),
+              ("v1.6.5 · 15.11.2026", "Offline v1.6.20 · 01.12.2026"),
+          ]
+          for old, new in architecture_replacements:
+              if old not in s:
+                  raise SystemExit("Erwarteter Text in architektur.html fehlt: " + old[:80])
+              s = s.replace(old, new)
+          p.write_text(s, encoding="utf-8")
           PY
 
           cat > "build/${FOLDER}/PA_Tools_offline_starten.py" <<'PY'
@@ -244,6 +261,8 @@ jobs:
           test -f "build/${FOLDER}/Vorlagen/Testdaten/PV_Test_PA_2026.pdf"
           test ! -f "build/${FOLDER}/admin.js"
           grep -q "Offline-Version benötigt keinen Freigabelink" "build/${FOLDER}/index.html"
+          grep -q "Lokaler Python-Server" "build/${FOLDER}/architektur.html"
+          python -m py_compile "build/${FOLDER}/PA_Tools_offline_starten.py"
 
           cd build
           zip -qr "../PA-Tools_Thonny_Offline_v${VERSION}.zip" "${FOLDER}"
