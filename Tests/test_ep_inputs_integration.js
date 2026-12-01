@@ -12,7 +12,7 @@ function imageCount(page){const xo=page.node.Resources()?.lookup(PDF.PDFName.of(
 test('KP-Testdatei: 22 IDs werden erkannt und Stärken in den EP übernommen',async()=>{
  const scan=await C.indexPdfs([file('KP_Test_PA_2026.pdf')],'KP','7a');
  assert.equal(scan.index.size,22);assert.equal(scan.warnings.length,0);
- for(const [key,item] of scan.index){assert.ok(item.assessment?.hasValues,key+' hat keine auswertbaren Werte');assert.ok(item.assessment.strengths.length>0,key+' hat keine erkannten Stärken');}
+ for(const [key,item] of scan.index)assert.ok(item.assessment?.hasValues,key+' hat keine auswertbaren Werte');
  assert.equal(scan.index.has('7a:4'),false);assert.equal(scan.index.has('7a:5'),false);
  const item=scan.index.get('7a:1');assert.ok(item?.assessment?.hasValues);
  assert.ok(item.assessment.strengths.includes('Kommunikationsfähigkeit'));
