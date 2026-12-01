@@ -1,4 +1,4 @@
-name: EP-Vorlage: Schriftgröße vereinheitlichen
+name: "EP-Vorlage: Schriftgröße vereinheitlichen"
 on:
   push:
     paths:
