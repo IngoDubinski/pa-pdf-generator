@@ -34,3 +34,5 @@ const terms=['Name Schüler/in','Name Schüler','Name Projektmitarbeiter/in','Un
 // Rerun after correcting the source-level integration assertion.
 
 // Trigger regression checks after restoring the conservative real-PDF class mapping.
+
+// Run regression suite after adding real online-PDF parser support.
