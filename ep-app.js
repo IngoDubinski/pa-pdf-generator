@@ -81,8 +81,8 @@ $('epClass').addEventListener('change',e=>switchClass(e.target.value));
 $('epExcel').addEventListener('change',async()=>{const file=$('epExcel').files[0];if(!file)return;try{
  const result=await C.excel(file);students=result.students;importWarnings=result.warnings;const classes=[...new Set(students.map(x=>x.cls))].sort();$('epClass').replaceChildren(...classes.map(x=>new Option(x.toUpperCase(),x)));$('epSingleClass').replaceChildren(...classes.map(x=>new Option(x.toUpperCase(),x)));classDrafts.clear();selectedByClass.clear();activeClass='';lastDraft=null;switchClass(classes[0]);$('epImportStatus').textContent=`${students.length} Schüler in ${classes.length} Klasse(n) eingelesen.\n${result.warnings.slice(0,12).join('\n')||'Keine Importwarnungen.'}`;
 }catch(e){$('epImportStatus').textContent='Excel-Import fehlgeschlagen: '+e.message;students=[];activeClass='';$('epClass').replaceChildren(new Option('Bitte zuerst Excel laden',''));$('epSingleClass').replaceChildren(new Option('Erst Excel importieren',''));selectedByClass.clear();renderPicker();}});
-$('epKP').onchange=()=>{kpFiles=[...$('epKP').files];$('epImportStatus').textContent+=`\n${kpFiles.length} KP-Datei(en) ausgewählt.`;};
-$('epPV').onchange=()=>{pvFiles=[...$('epPV').files];$('epImportStatus').textContent+=`\n${pvFiles.length} PV-Datei(en) ausgewählt.`;};
+$('epKP').onchange=()=>{kpFiles=[...$('epKP').files];$('epImportStatus').textContent+=`\n${kpFiles.length} Kompetenzprofil-Datei(en) ausgewählt.`;};
+$('epPV').onchange=()=>{pvFiles=[...$('epPV').files];$('epImportStatus').textContent+=`\n${pvFiles.length} Profilvergleich-Datei(en) ausgewählt.`;};
 const selectedOutputMode=()=>document.querySelector('input[name="epMode"]:checked')?.value||'class';
 function updateOutputMode(){const file=selectedOutputMode()==='files';$('epFolderArea').hidden=!file;$('epOutputHint').textContent=file?'Die ZIP-Datei enthält einen Klassenordner. Der Browser speichert sie in deinem üblichen Downloadordner.':'Die Klassen-PDF wird heruntergeladen. Anschließend erscheint ein Link zum Öffnen und Drucken. Kein leeres neues Browserfenster.';}
 document.querySelectorAll('input[name="epMode"]').forEach(r=>r.addEventListener('change',updateOutputMode));updateOutputMode();
@@ -95,13 +95,13 @@ $('epSignFile').addEventListener('change',async()=>{const f=$('epSignFile').file
 $('epForgetSign').addEventListener('click',async()=>{try{await forgetSig();signBytes=null;$('epSignFile').value='';$('epSignStatus').textContent='Unterschrift gelöscht.';}catch(e){alert(e.message);}});
 async function scan(onProgress=null,onlyStudents=null){if(!students.length||!activeClass)throw Error('Bitte zuerst Excel-Schülerliste und Klasse wählen.');
  const progress=(start,span,kind)=>(p)=>{const fraction=(p.fileIndex+p.page/Math.max(1,p.pageCount))/Math.max(1,p.fileCount);onProgress?.(start+span*fraction,`${kind}: ${p.file} · Seite ${p.page}/${p.pageCount}`);};
- const kp=await C.indexPdfs(kpFiles,'KP',activeClass,onProgress?progress(4,14,'KP'):null);onProgress?.(18,'KP-Abgleich abgeschlossen.');
- const pv=await C.indexPdfs(pvFiles,'PV',activeClass,onProgress?progress(18,12,'PV'):null);onProgress?.(30,'Excel- und PDF-IDs werden abgeglichen.');indexKP=kp.index;indexPV=pv.index;scanWarnings=[...kp.warnings,...pv.warnings];
- const selected=onlyStudents||students.filter(s=>s.cls===activeClass),known=new Set(),warnings=[];for(const s of selected){const key=`${s.cls}:${s.id}`;if(s.id==null){warnings.push(`${s.name}: Schüler-ID in Excel fehlt.`);continue;}if(known.has(key)){warnings.push(`${activeClass} ID ${s.id} doppelt in Excel – bitte korrigieren.`);continue;}known.add(key);if(!indexKP.get(key)){warnings.push(`ID ${s.id} ${s.name}: KP fehlt – EP trotzdem möglich, kein KP/PV.`);continue;}if(!indexKP.get(key)?.assessment?.hasValues)warnings.push(`ID ${s.id} ${s.name}: Keine auswertbaren PA-Werte im KP.`);if(!indexPV.get(key))warnings.push(`ID ${s.id} ${s.name}: PV fehlt.`);}
- const extra=[...indexKP.keys()].filter(k=>k.startsWith(activeClass+':')&&!known.has(k));if(extra.length&&!onlyStudents)warnings.push(`Zusätzliche KP-IDs ohne Excel-Schüler: ${extra.slice(0,15).join(', ')}`);
+ const kp=await C.indexPdfs(kpFiles,'KP',activeClass,onProgress?progress(4,14,'Kompetenzprofil'):null);onProgress?.(18,'Kompetenzprofil-Abgleich abgeschlossen.');
+ const pv=await C.indexPdfs(pvFiles,'PV',activeClass,onProgress?progress(18,12,'Profilvergleich'):null);onProgress?.(30,'Excel- und PDF-IDs werden abgeglichen.');indexKP=kp.index;indexPV=pv.index;scanWarnings=[...kp.warnings,...pv.warnings];
+ const selected=onlyStudents||students.filter(s=>s.cls===activeClass),known=new Set(),warnings=[];for(const s of selected){const key=`${s.cls}:${s.id}`;if(s.id==null){warnings.push(`${s.name}: Schüler-ID in Excel fehlt.`);continue;}if(known.has(key)){warnings.push(`${activeClass} ID ${s.id} doppelt in Excel – bitte korrigieren.`);continue;}known.add(key);if(!indexKP.get(key)){warnings.push(`ID ${s.id} ${s.name}: Kompetenzprofil fehlt – Entwicklungsplan wird trotzdem erstellt; Kompetenzprofil und Profilvergleich können nicht ergänzt werden.`);continue;}if(!indexKP.get(key)?.assessment?.hasValues)warnings.push(`ID ${s.id} ${s.name}: Keine auswertbaren PA-Werte im Kompetenzprofil.`);if(!indexPV.get(key))warnings.push(`ID ${s.id} ${s.name}: Profilvergleich fehlt.`);}
+ const extra=[...indexKP.keys()].filter(k=>k.startsWith(activeClass+':')&&!known.has(k));if(extra.length&&!onlyStudents)warnings.push(`Zusätzliche Kompetenzprofil-IDs ohne Excel-Schüler: ${extra.slice(0,15).join(', ')}`);
  return {selected,warnings:[...scanWarnings,...warnings]};
 }
-$('epCheck').addEventListener('click',async()=>{const out=$('epOutputStatus');out.textContent='Prüfe IDs in den PDF-Dateien …';try{const {selected,warnings}=await scan();out.textContent=`Klasse ${activeClass}: ${selected.length} Schüler, ${selected.filter(x=>indexKP.get(`${x.cls}:${x.id}`)).length} KP, ${selected.filter(x=>indexPV.get(`${x.cls}:${x.id}`)).length} PV.\n${warnings.length?warnings.slice(0,40).join('\n'):'Alle vorhandenen IDs sind zugeordnet.'}`;}catch(e){out.textContent='Prüfung fehlgeschlagen: '+e.message;}});
+$('epCheck').addEventListener('click',async()=>{const out=$('epOutputStatus');out.textContent='Prüfe die Zuordnung der Kompetenzprofile und Profilvergleiche …';try{const {selected,warnings}=await scan();out.textContent=`Klasse ${activeClass}: ${selected.length} Schüler, ${selected.filter(x=>indexKP.get(`${x.cls}:${x.id}`)).length} Kompetenzprofile, ${selected.filter(x=>indexPV.get(`${x.cls}:${x.id}`)).length} Profilvergleiche.\n${warnings.length?warnings.slice(0,40).join('\n'):'Alle vorhandenen IDs sind zugeordnet.'}`;}catch(e){out.textContent='Prüfung fehlgeschlagen: '+e.message;}});
 function save(blob,name,keepForPrint=false){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();if(!keepForPrint)setTimeout(()=>URL.revokeObjectURL(url),90000);return url;}
 const pick=()=>['EP','KP','PV'].filter(d=>$('epDoc'+d).checked);
 const settings=()=>({school:$('epSchool').value.trim(),staff:$('epStaff').value.trim(),goals:$('epGoals').value,firstPageOnly:$('epFirstPageOnly').checked,events:Object.fromEntries([...document.querySelectorAll('[data-event]')].map(x=>[x.dataset.event,x.value])),extraEvents:extraEvents()});
@@ -109,7 +109,7 @@ const firstPageOnly=$('epFirstPageOnly'),activitiesPanel=$('epActivitiesPanel');
 function updateEpPageMode(){activitiesPanel.hidden=firstPageOnly.checked;}
 firstPageOnly.addEventListener('change',updateEpPageMode);
 updateEpPageMode();
-async function getTemplate(){if(!template){const r=await fetch('Vorlagen/EP/Entwicklungsplan_ausfuellbar.pdf');if(!r.ok)throw Error('EP-PDF-Vorlage nicht verfügbar.');template=new Uint8Array(await r.arrayBuffer());}return template;}
+async function getTemplate(){if(!template){const r=await fetch('Vorlagen/EP/Entwicklungsplan_ausfuellbar.pdf');if(!r.ok)throw Error('Entwicklungsplan-PDF-Vorlage nicht verfügbar.');template=new Uint8Array(await r.arrayBuffer());}return template;}
 async function generate(single=false){
  if(generating)return;
  const btn=single?$('epGenerateSelected'):$('epGenerate'),out=$('epOutputStatus'),s=settings(),docs=pick(),mode=single?'single':selectedOutputMode(),folder=$('epFolder').value;
@@ -126,15 +126,15 @@ async function generate(single=false){
   const {selected,warnings}=await scan((pct,msg)=>epProgress.update(pct,msg),targets);
   const chosen=S.sortStudents(selected,$('epSort').value);
   if(!chosen.length)throw Error('Keine Schüler für diese Klasse.');
-  epProgress.update(31,'EP-Vorlage laden und Dokumente vorbereiten …');await pause();
+  epProgress.update(31,'Entwicklungsplan-Vorlage laden und Dokumente vorbereiten …');await pause();
   const tpl=docs.includes('EP')?await getTemplate():null,sign=$('epUseSign').checked?signBytes:null,zip=new JSZip(),parts=[],skipped=[],realizedTypes=new Set();
   for(let i=0;i<chosen.length;i++){
    const st=chosen[i],key=`${st.cls}:${st.id}`,kp=indexKP.get(key),pv=indexPV.get(key),outputs=[];
    const label=`${i+1}/${chosen.length} Schüler: ${st.name}`;
    epProgress.update(33+53*i/chosen.length,label+' – Dokumente vorbereiten …');await pause();
-   if(docs.includes('EP')){epProgress.update(33+53*(i+.2)/chosen.length,label+' – EP erstellen');outputs.push(['EP',await C.buildEP(st,s,kp?.assessment,tpl,sign)]);}
-   if(docs.includes('KP')&&kp){epProgress.update(33+53*(i+.45)/chosen.length,label+' – KP beschriften');outputs.push(['KP',await C.annotate(kp,'KP',st,s,sign)]);}
-   if(docs.includes('PV')&&pv){epProgress.update(33+53*(i+.65)/chosen.length,label+' – PV beschriften');outputs.push(['PV',await C.annotate(pv,'PV',st,s,sign)]);}
+   if(docs.includes('EP')){epProgress.update(33+53*(i+.2)/chosen.length,label+' – Entwicklungsplan erstellen');outputs.push(['EP',await C.buildEP(st,s,kp?.assessment,tpl,sign)]);}
+   if(docs.includes('KP')&&kp){epProgress.update(33+53*(i+.45)/chosen.length,label+' – Kompetenzprofil beschriften');outputs.push(['KP',await C.annotate(kp,'KP',st,s,sign)]);}
+   if(docs.includes('PV')&&pv){epProgress.update(33+53*(i+.65)/chosen.length,label+' – Profilvergleich beschriften');outputs.push(['PV',await C.annotate(pv,'PV',st,s,sign)]);}
    for(const [kind] of outputs)realizedTypes.add(kind);
    if(!outputs.length){skipped.push(st.name);epProgress.update(33+53*(i+1)/chosen.length,label+' – keine passenden Dokumente');continue;}
    if(mode==='class'||mode==='single'){parts.push(...outputs.map(x=>x[1]));}
