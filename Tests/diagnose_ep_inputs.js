@@ -13,8 +13,8 @@ const terms=['Name Schüler/in','Name Schüler','Name Projektmitarbeiter/in','Un
   console.log('=== '+kind+' '+pdf.getPageCount()+' Seiten ===');
   for(let i=0;i<Math.min(pdf.getPageCount(),4);i++){
    const p=C.pageSegments(pdf.getPages()[i]),assessment=kind==='KP'?C.green(p):null;
-   const colors=[...p.raw.matchAll(/(-?[\\d.]+)\\s+(-?[\\d.]+)\\s+(-?[\\d.]+)\\s+rg\\b/g)].map(m=>m.slice(1,4).join(','));
-   const rects=[...p.raw.matchAll(/(-?[\\d.]+)\\s+(-?[\\d.]+)\\s+(-?[\\d.]+)\\s+(-?[\\d.]+)\\s+re\\s+f\\b/g)].map(m=>m.slice(1,5).map(Number));
+   const colors=[...p.raw.matchAll(/(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+rg\\b/g)].map(m=>m.slice(1,4).join(','));
+   const rects=[...p.raw.matchAll(/(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+re\s+f\\b/g)].map(m=>m.slice(1,5).map(Number));
    const labels=p.blocks.filter(b=>terms.some(t=>b.text.toLowerCase().includes(t.toLowerCase()))).map(b=>({text:b.text,x:b.x,y:b.y}));
    console.log(JSON.stringify({page:i+1,id:C.ident(p.text,kind),text:p.text.slice(0,1200),labels,blocksWithCoords:p.blocks.filter(b=>b.x!==null&&b.y!==null).length,colors:[...new Set(colors)].slice(0,20),rectCount:rects.length,rectSample:rects.slice(0,12),assessment},null,2));
   }
