@@ -161,8 +161,8 @@ async function indexPdfs(files,kind,onlyClass='',onProgress=null){
 function toBytes(v){return Uint8Array.from(v);}
 function applyFieldFont(field,size){
  const da='/Helv '+size+' Tf 0 g';
- try{field.setFontSize(size);}catch{}
  try{field.acroField.setDefaultAppearance(da);}catch{}
+ try{field.setFontSize(size);}catch{}
  for(const widget of field.acroField.getWidgets())widget.dict.set(PDF.PDFName.of('DA'),PDF.PDFString.of(da));
 }
 function normalizeTextFields(form){
