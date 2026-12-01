@@ -35,7 +35,7 @@ test('Alle Seiten verwenden aktuelle Styles und Navigation',()=>{
  for(const name of ['index.html','ep-generator.html','tool.html','vorlagen.html','excel-anleitung.html','quellcode.html','architektur.html','projektideen.html','tipp.html','ep-seite2.html','antrag-be.html']){
   const html=read(name);
   assert.match(html,/style\.css\?v=165/,name);
-  assert.match(html,/tool-nav\.js\?v=\\d+/,name);
+  assert.match(html,/tool-nav\.js\?v=\d+/,name);
   assert.match(html,/<nav id="mainNavigation" hidden><\/nav>/,name);
  }
 });
