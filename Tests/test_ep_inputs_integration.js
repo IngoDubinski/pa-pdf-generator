@@ -1,0 +1,40 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const PDF=require('../js/pdf-lib.min.js'),root=path.resolve(__dirname,'..');
+global.window={PDFLib:PDF};
+vm.runInThisContext(fs.readFileSync(path.join(root,'ep-core.js'),'utf8')+'\n;global.__epInputCore=EPCore;');
+const C=global.__epInputCore;
+const file=(name)=>{const b=fs.readFileSync(path.join(root,'Vorlagen/Testdaten',name));return {name,arrayBuffer:async()=>b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)};};
+const png=Uint8Array.from(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=','base64'));
+const template=fs.readFileSync(path.join(root,'Vorlagen/EP/Entwicklungsplan_ausfuellbar.pdf'));
+function hexText(raw,value){return raw.toLowerCase().includes(Buffer.from(value,'latin1').toString('hex').toLowerCase());}
+function imageCount(page){const xo=page.node.Resources()?.lookup(PDF.PDFName.of('XObject'));return xo?xo.keys().length:0;}
+test('KP-Testdatei: 22 IDs werden erkannt und Stärken in den EP übernommen',async()=>{
+ const scan=await C.indexPdfs([file('KP_Test_PA_2026.pdf')],'KP','7a');
+ assert.equal(scan.index.size,22);assert.equal(scan.warnings.length,0);
+ assert.equal(scan.index.has('7a:4'),false);assert.equal(scan.index.has('7a:5'),false);
+ const item=scan.index.get('7a:1');assert.ok(item?.assessment?.hasValues);
+ assert.ok(item.assessment.strengths.includes('Kommunikationsfähigkeit'));
+ assert.ok(item.assessment.strengths.includes('Teamfähigkeit'));
+ const ep=await C.buildEP({cls:'7a',id:1,name:'Anna Beispiel',birth:'01.02.2013'}, {school:'Testschule',staff:'Praxisberater Test',goals:C.GOALS,events:{},extraEvents:[]},item.assessment,template,null);
+ const doc=await PDF.PDFDocument.load(ep);
+ const text=doc.getForm().getTextField('persönliche Stärken Start').getText();
+ assert.match(text,/Kommunikationsfähigkeit/);assert.match(text,/Teamfähigkeit/);
+});
+test('KP: Name, Mitarbeiter und Unterschrift werden tatsächlich in die Seite geschrieben',async()=>{
+ const scan=await C.indexPdfs([file('KP_Test_PA_2026.pdf')],'KP','7a'),item=scan.index.get('7a:1');
+ const out=await C.annotate(item,'KP',{name:'Anna Beispiel'},{staff:'Praxisberater Test'},png);
+ const doc=await PDF.PDFDocument.load(out),page=doc.getPages()[0],raw=C.pageSegments(page).raw;
+ assert.ok(hexText(raw,'Anna Beispiel'),'Schülername im Seiteninhalt vorhanden');
+ assert.ok(hexText(raw,'Praxisberater Test'),'Mitarbeitername im Seiteninhalt vorhanden');
+ assert.ok(imageCount(page)>0,'Unterschriftsbild als XObject eingebettet');
+});
+test('PV: oberes Namensfeld, untere Beschriftung und Unterschrift werden geschrieben',async()=>{
+ const scan=await C.indexPdfs([file('PV_Test_PA_2026.pdf')],'PV','7a'),item=scan.index.get('7a:1');
+ assert.ok(item);
+ const out=await C.annotate(item,'PV',{name:'Anna Beispiel'},{staff:'Praxisberater Test'},png);
+ const doc=await PDF.PDFDocument.load(out),page=doc.getPages()[0],raw=C.pageSegments(page).raw;
+ assert.ok(hexText(raw,'Anna Beispiel'),'Schülername im Seiteninhalt vorhanden');
+ assert.ok(hexText(raw,'Praxisberater Test'),'Mitarbeitername im Seiteninhalt vorhanden');
+ assert.ok(imageCount(page)>0,'Unterschriftsbild als XObject eingebettet');
+});
