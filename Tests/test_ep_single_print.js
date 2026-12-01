@@ -31,7 +31,7 @@ test('Einzeldruck bleibt optional und verwendet bestehende PDF- und Dokumentausw
  assert.match(html,/<details class="ep-single" id="epSingleDetails">/); // kein open-Attribut
  assert.match(html,/id="epSingleList"/);
  assert.match(html,/id="epGenerateSelected"/);
- assert.match(html,/Mehrere Einzel-PDFs oder Sammel-PDFs möglich/);
+ assert.match(html,/<summary>Einzeldruck – Schüler gezielt auswählen/);
  assert.doesNotMatch(html,/Kompetenzprofile KP \(/);
  assert.doesNotMatch(html,/Profilvergleiche PV \(/);
  assert.match(app,/mode=single\?'single':\$\('epMode'\)\.value/);
