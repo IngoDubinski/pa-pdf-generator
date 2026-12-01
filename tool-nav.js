@@ -20,8 +20,8 @@
       const directLinks = [
         ['index.html', 'Übersicht'],
         ['tool.html', 'PA-Drucktool'],
-        ['ep-generator.html', 'EP Generator'],
-        ['ep-seite2.html', 'EP 2. Seite'],
+        ['ep-generator.html', 'Entwicklungsplan-Generator'],
+        ['ep-seite2.html', 'Entwicklungsplan – Seite 2'],
         ['antrag-be.html', 'Antrag BE · Beta'],
         ['profil.html', 'Mein Profil'],
         ['tn-zertifikat.html', 'TN-Zertifikat · geplant']
@@ -95,7 +95,7 @@
       const notice = new URLSearchParams(location.search).get('notice');
       const state = access?.state() || 'none';
       if (admin) status.textContent = 'Admin-Dauerlink aktiv: Alle Werkzeuge und Platzhalter sind sichtbar.';
-      else if (authorized) status.textContent = 'Freigabelink gültig: PA-Drucktool, EP Generator, EP 2. Seite und Antrag BE (Beta) verfügbar.';
+      else if (authorized) status.textContent = 'Freigabelink gültig: PA-Drucktool, Entwicklungsplan-Generator, Entwicklungsplan – Seite 2 und Antrag BE (Beta) verfügbar.';
       else if (notice === 'admin') status.textContent = 'Dieses Werkzeug ist dem Admin-Dauerlink vorbehalten. Du kannst die öffentliche Projektinformation weiterhin ansehen.';
       else if (notice === 'expired' || state === 'expired') status.textContent = 'Dein Freigabelink ist abgelaufen. Bitte einen neuen Link anfordern. Die Projektinformation bleibt frei zugänglich.';
       else if (state === 'invalid' || new URLSearchParams(location.search).has('key')) status.textContent = 'Der Freigabelink ist ungültig. Bitte den Link prüfen oder einen neuen anfordern.';
