@@ -159,12 +159,27 @@ async function indexPdfs(files,kind,onlyClass='',onProgress=null){
  return {index,warnings};
 }
 function toBytes(v){return Uint8Array.from(v);}
+function applyFieldFont(field,size){
+ const da='/Helv '+size+' Tf 0 g';
+ try{field.setFontSize(size);}catch{}
+ try{field.acroField.setDefaultAppearance(da);}catch{}
+ for(const widget of field.acroField.getWidgets())widget.dict.set(PDF.PDFName.of('DA'),PDF.PDFString.of(da));
+}
+function normalizeTextFields(form){
+ for(const field of form.getFields()){
+  if(!(field instanceof PDF.PDFTextField))continue;
+  const name=field.getName();
+  const size=/^BO\\d+ Datum$/.test(name)?7.6:/^BO\\d+/.test(name)?8.2:name==='persönliche Stärken Start'?8.5:name==='BO Ziele Start'?8.2:9.5;
+  applyFieldFont(field,size);
+ }
+}
 function adjustField(form,key,value){if(value===undefined||value===null)return;let f;try{f=form.getTextField(key);}catch{return;}
  const s=String(value),r=f.acroField.getWidgets()[0]?.getRectangle(),width=r?.width||180;
  let size=key==='BO Ziele Start'||key==='persönliche Stärken Start'?s.length>200?7.2:8.5:key.startsWith('BO')?8.2:10.2;
  if(key.endsWith(' Datum'))size=7.6;
  if(['Name Schülerin Schüler','Name Schule'].includes(key))while(size>6.3&&s.length*size*.51>width-8)size-=.3;
- f.setText(s);try{f.setFontSize(size);}catch{f.acroField.setDefaultAppearance(`/Helv ${size} Tf 0 g`);f.setFontSize(size);}}
+ f.setText(s);applyFieldFont(f,size);
+}
 async function trimImage(imgBytes){
  const blob=new Blob([imgBytes]),url=URL.createObjectURL(blob);try{
   const image=await new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=reject;i.src=url;});
@@ -183,6 +198,8 @@ function drawFit(page,s,x,top,maxWidth,base=9,min=5.7){if(!s)return;const font=p
 function drawImage(page,img,x,top,width,height){if(!img)return;const scale=Math.min(width/img.width,height/img.height);const w=img.width*scale,h=img.height*scale;page.drawImage(img,{x:x+(width-w)/2,y:page.getHeight()-top-height+(height-h)/2,width:w,height:h});}
 async function buildEP(student,settings,assessment,template,signBytes){
  const pdf=await PDF.PDFDocument.load(template),form=pdf.getForm();
+ // Auch leere Formularfelder bekommen eine feste, lesbare Schriftgröße.
+ normalizeTextFields(form);
  for(const [key,value] of Object.entries({'Name Schülerin Schüler':student.name,'Klasse':student.cls,'Name Schule':settings.school,'Geburtsdatum':student.birth,'persönliche Stärken Start':assessment?.hasValues?assessment.strengths.join(', '):FALLBACK,'BO Ziele Start':settings.goals||''}))adjustField(form,key,value);
  const activities=boActivities(student,settings);
  for(const [i,entry] of activities.slice(0,BO_TEMPLATE_ROWS).entries()){
@@ -235,7 +252,7 @@ async function mergePdf(parts,onProgress=null){
        backgroundColor:undefined,borderColor:undefined,borderWidth:0});
      f.setText(field.getText()||'');
      const size=+field.acroField.getDefaultAppearance()?.match(/\s([\d.]+) Tf/)?.[1]||9;
-     f.setFontSize(Math.min(11,Math.max(6,size)));
+     applyFieldFont(f,Math.min(10,Math.max(7,size)));
     }else{
      const f=form.createCheckBox(name);
      // Keep checkboxes legible when blank; omit the white fill so surrounding
