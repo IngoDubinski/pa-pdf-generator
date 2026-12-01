@@ -11,8 +11,8 @@ const EPContinuation=(()=>{
  const checkKey=(page,row,n)=>`BOFort_${page}_${row}_Check${n}`;
  const setFieldFont=(field,size)=>{
   const da='/Helv '+size+' Tf 0 g';
-  field.setFontSize(size);
   try{field.acroField.setDefaultAppearance(da);}catch{}
+  field.setFontSize(size);
   for(const widget of field.acroField.getWidgets())widget.dict.set(P.PDFName.of('DA'),P.PDFString.of(da));
  };
  const rectOf=(field)=>field?.acroField.getWidgets()?.[0]?.getRectangle();
