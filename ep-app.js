@@ -163,7 +163,7 @@ async function generate(single=false){
    save(blob,`EP_Generator_${activeClass}_${docs.join('+')}.zip`);
   }
   epProgress.finish('Die Ausgabe wurde erstellt und heruntergeladen.');
-  out.textContent=`Fertig: ${activeClass.toUpperCase()}, ${chosen.length} Schüler${single?' (Einzeldruck-Auswahl)':''}.\n${warnings.length?warnings.slice(0,40).join('\n'):'Keine Warnungen.'}${skipped.length?'\nOhne ausgewählte Dokumente: '+skipped.join(', '):''}\nEP-Formularfelder bleiben bearbeitbar.`;
+  out.textContent=`Fertig: ${activeClass.toUpperCase()}, ${chosen.length} Schüler${single?' (Einzeldruck-Auswahl)':''}.\n${warnings.length?warnings.slice(0,40).join('\n'):'Keine Warnungen.'}${skipped.length?'\nOhne ausgewählte Dokumente: '+skipped.join(', '):''}\nDie Formularfelder des Entwicklungsplans bleiben bearbeitbar.`;
  }catch(e){epProgress.fail('Ausgabe fehlgeschlagen: '+e.message);out.textContent='Ausgabe fehlgeschlagen: '+e.message;console.error(e);}finally{generating=false;$('epClass').disabled=false;$('epSingleClass').disabled=false;$('epGenerate').disabled=false;updateSelectionCount();}
 }
 $('epGenerate').addEventListener('click',()=>generate(false));
