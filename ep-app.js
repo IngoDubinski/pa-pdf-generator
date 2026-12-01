@@ -104,14 +104,18 @@ async function scan(onProgress=null,onlyStudents=null){if(!students.length||!act
 $('epCheck').addEventListener('click',async()=>{const out=$('epOutputStatus');out.textContent='Prüfe IDs in den PDF-Dateien …';try{const {selected,warnings}=await scan();out.textContent=`Klasse ${activeClass}: ${selected.length} Schüler, ${selected.filter(x=>indexKP.get(`${x.cls}:${x.id}`)).length} KP, ${selected.filter(x=>indexPV.get(`${x.cls}:${x.id}`)).length} PV.\n${warnings.length?warnings.slice(0,40).join('\n'):'Alle vorhandenen IDs sind zugeordnet.'}`;}catch(e){out.textContent='Prüfung fehlgeschlagen: '+e.message;}});
 function save(blob,name,keepForPrint=false){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();if(!keepForPrint)setTimeout(()=>URL.revokeObjectURL(url),90000);return url;}
 const pick=()=>['EP','KP','PV'].filter(d=>$('epDoc'+d).checked);
-const settings=()=>({school:$('epSchool').value.trim(),staff:$('epStaff').value.trim(),goals:$('epGoals').value,events:Object.fromEntries([...document.querySelectorAll('[data-event]')].map(x=>[x.dataset.event,x.value])),extraEvents:extraEvents()});
+const settings=()=>({school:$('epSchool').value.trim(),staff:$('epStaff').value.trim(),goals:$('epGoals').value,firstPageOnly:$('epFirstPageOnly').checked,events:Object.fromEntries([...document.querySelectorAll('[data-event]')].map(x=>[x.dataset.event,x.value])),extraEvents:extraEvents()});
+const firstPageOnly=$('epFirstPageOnly'),activitiesPanel=$('epActivitiesPanel');
+function updateEpPageMode(){activitiesPanel.hidden=firstPageOnly.checked;}
+firstPageOnly.addEventListener('change',updateEpPageMode);
+updateEpPageMode();
 async function getTemplate(){if(!template){const r=await fetch('Vorlagen/EP/Entwicklungsplan_ausfuellbar.pdf');if(!r.ok)throw Error('EP-PDF-Vorlage nicht verfügbar.');template=new Uint8Array(await r.arrayBuffer());}return template;}
 async function generate(single=false){
  if(generating)return;
  const btn=single?$('epGenerateSelected'):$('epGenerate'),out=$('epOutputStatus'),s=settings(),docs=pick(),mode=single?'single':selectedOutputMode(),folder=$('epFolder').value;
  if(!activeClass){out.textContent='Bitte zuerst Klasse wählen.';return;}if(single&&!S.selected(students,activeClass,selectedIndexSet()).length){out.textContent='Bitte mindestens einen Schüler für den Einzeldruck auswählen.';return;}if(!s.school){out.textContent='Schulname fehlt (Pflichtangabe).';return;}if(!docs.length){out.textContent='Bitte mindestens einen Dokumenttyp auswählen.';return;}
  const incomplete=s.extraEvents.filter(e=>(e.date||e.name)&&(!e.date||!e.name));
- if(docs.includes('EP')&&incomplete.length){out.textContent='Zusätzliche BO-Aktivität unvollständig: Bitte jeweils Datum und Veranstaltung eintragen oder die Zeile entfernen.';return;}
+ if(docs.includes('EP')&&!s.firstPageOnly&&incomplete.length){out.textContent='Zusätzliche BO-Aktivität unvollständig: Bitte jeweils Datum und Veranstaltung eintragen oder die Zeile entfernen.';return;}
  generating=true;$('epGenerate').disabled=true;$('epGenerateSelected').disabled=true;$('epClass').disabled=true;$('epSingleClass').disabled=true;out.textContent='Verarbeitung startet …';$('epResultLinks').replaceChildren();
  if(lastClassPdfUrl){URL.revokeObjectURL(lastClassPdfUrl);lastClassPdfUrl=null;}
  epProgress.start('Vorbereitung: ausgewählte Klasse '+activeClass.toUpperCase());
