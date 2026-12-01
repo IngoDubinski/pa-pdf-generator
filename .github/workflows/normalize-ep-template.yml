@@ -1,0 +1,61 @@
+name: EP-Vorlage: Schriftgröße vereinheitlichen
+on:
+  push:
+    paths:
+      - '.github/workflows/normalize-ep-template.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  normalize:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: PDF-Library installieren
+        run: npm install --no-save pdf-lib@1.17.1
+      - name: Formularfelder der Originalvorlage normalisieren
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const { PDFDocument, PDFTextField, PDFName, PDFString } = require('pdf-lib');
+          (async () => {
+            const path = 'Vorlagen/EP/Entwicklungsplan_ausfuellbar.pdf';
+            const original = fs.readFileSync(path);
+            const pdf = await PDFDocument.load(original);
+            const form = pdf.getForm();
+            let count = 0;
+            for (const field of form.getFields()) {
+              if (!(field instanceof PDFTextField)) continue;
+              const name = field.getName();
+              const size = /^BO\\d+ Datum$/.test(name) ? 7.6
+                : /^BO\\d+/.test(name) ? 8.2
+                : name === 'persönliche Stärken Start' ? 8.5
+                : name === 'BO Ziele Start' ? 8.2 : 9.5;
+              const da = '/Helv ' + size + ' Tf 0 g';
+              field.setFontSize(size);
+              field.acroField.setDefaultAppearance(da);
+              for (const widget of field.acroField.getWidgets()) {
+                widget.dict.set(PDFName.of('DA'), PDFString.of(da));
+              }
+              count++;
+            }
+            form.updateFieldAppearances();
+            fs.writeFileSync(path, await pdf.save({ useObjectStreams: false }));
+            console.log('Normalisierte Textfelder:', count);
+            console.log('Vorher:', original.length, 'Bytes; nachher:', fs.statSync(path).size, 'Bytes');
+          })().catch(error => { console.error(error); process.exit(1); });
+          NODE
+      - name: Optimierte Vorlage speichern
+        run: |
+          if ! git diff --quiet -- 'Vorlagen/EP/Entwicklungsplan_ausfuellbar.pdf'; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add 'Vorlagen/EP/Entwicklungsplan_ausfuellbar.pdf'
+            git commit -m 'EP-Vorlage: Schriftgröße der Formularfelder vereinheitlichen'
+            git push
+          else
+            echo 'Vorlage bereits normalisiert.'
+          fi
