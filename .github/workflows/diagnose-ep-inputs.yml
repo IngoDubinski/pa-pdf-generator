@@ -18,3 +18,5 @@ jobs:
         run: npm install --no-save pdf-lib@1.17.1
       - name: KP-/PV-Testdateien untersuchen
         run: node Tests/diagnose_ep_inputs.js
+      - name: Integrationstest – Stärken, Beschriftung und Unterschrift
+        run: node --test Tests/test_ep_inputs_integration.js
