@@ -34,7 +34,7 @@ test('Einzeldruck bleibt optional und verwendet bestehende PDF- und Dokumentausw
  assert.match(html,/<summary>Einzeldruck – Schüler gezielt auswählen/);
  assert.doesNotMatch(html,/Kompetenzprofile KP \(/);
  assert.doesNotMatch(html,/Profilvergleiche PV \(/);
- assert.match(app,/mode=single\\?'single':selectedOutputMode\\(\\)/);
+ assert.match(app,/mode=single\?'single':selectedOutputMode\(\)/);
  assert.match(app,/const targets=single\?S\.selected/);
  assert.match(app,/scan\(\(pct,msg\)=>epProgress\.update\(pct,msg\),targets\)/);
  assert.match(app,/if\(mode==='class'\|\|mode==='single'\)/);
