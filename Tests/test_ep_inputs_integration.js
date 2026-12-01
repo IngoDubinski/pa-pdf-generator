@@ -22,6 +22,13 @@ test('KP-Testdatei: 22 IDs werden erkannt und Stärken in den EP übernommen',as
  const text=doc.getForm().getTextField('persönliche Stärken Start').getText();
  assert.match(text,/Kommunikationsfähigkeit/);assert.match(text,/Teamfähigkeit/);
 });
+test('KP ohne hohe Bewertungen: EP zeigt einen erklärenden Text statt leerem Feld',async()=>{
+ const scan=await C.indexPdfs([file('KP_Test_PA_2026.pdf')],'KP','7a'),item=scan.index.get('7a:17');
+ assert.ok(item?.assessment?.hasValues);assert.equal(item.assessment.strengths.length,0);
+ const ep=await C.buildEP({cls:'7a',id:17,name:'Test Schülerin',birth:'01.02.2013'}, {school:'Testschule',staff:'',goals:C.GOALS,events:{},extraEvents:[]},item.assessment,template,null);
+ const doc=await PDF.PDFDocument.load(ep);
+ assert.equal(doc.getForm().getTextField('persönliche Stärken Start').getText(),'Keine Merkmale mit hoher Ausprägung erkannt');
+});
 test('KP: Name, Mitarbeiter und Unterschrift werden tatsächlich in die Seite geschrieben',async()=>{
  const scan=await C.indexPdfs([file('KP_Test_PA_2026.pdf')],'KP','7a'),item=scan.index.get('7a:1');
  const out=await C.annotate(item,'KP',{name:'Anna Beispiel'},{staff:'Praxisberater Test'},png);
