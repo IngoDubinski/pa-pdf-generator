@@ -5,6 +5,20 @@ const EPSeite2Core = (()=>{
  const clean=v=>String(v??'').trim();
  const text=(form,name)=>{try{return form.getTextField(name)}catch{return null}};
  const checkbox=(form,name)=>{try{return form.getCheckBox(name)}catch{return null}};
+ function setFieldFont(field,size){
+  const da='/Helv '+size+' Tf 0 g';
+  field.setFontSize(size);
+  try{field.acroField.setDefaultAppearance(da);}catch{}
+  for(const widget of field.acroField.getWidgets())widget.dict.set(PDFLib.PDFName.of('DA'),PDFLib.PDFString.of(da));
+ }
+ function normalizeTextFields(form){
+  for(const field of form.getFields()){
+   if(!(field instanceof PDFLib.PDFTextField))continue;
+   const name=field.getName();
+   const size=/^BO\\d+ Datum$/.test(name)?7.6:/^BO\\d+/.test(name)||/^BOFort_/.test(name)?8.2:9.5;
+   setFieldFont(field,size);
+  }
+ }
  function inspect(form){
   const lines=[];
   for(let i=1;i<=MAX;i++){
@@ -28,7 +42,7 @@ const EPSeite2Core = (()=>{
   return {name:clean(field.getText()),cls:clean(cls.getText())};
  }
  async function append(doc,data){
-  const form=doc.getForm(),status=inspect(form);
+  const form=doc.getForm();normalizeTextFields(form);const status=inspect(form);
   if(!clean(data.date)||!clean(data.title))throw Error('Datum und Veranstaltungstitel sind Pflicht.');
   if(status.last===MAX)return EPContinuation.append(doc,data);
   const i=status.next;
@@ -42,13 +56,7 @@ const EPSeite2Core = (()=>{
    const charCount=Math.max(...content.split('\\n').map(line=>line.length),0);
    const estimated=charCount*4.1;
    const size=content&&estimated>width?Math.max(5,Math.min(8,8*width/estimated)):8;
-   field.setFontSize(size);
-   // PDF-Lib wertet zuerst die Widget-DA aus. Dort steht teils 0 pt
-   // (automatische Schriftgroesse); deshalb auch diese direkt setzen.
-   for(const widget of field.acroField.getWidgets()){
-    widget.dict.set(PDFLib.PDFName.of('DA'),PDFLib.PDFString.of(`/Helv ${size} Tf 0 g`));
-   }
-   field.setText(content);
+   field.setText(content);setFieldFont(field,size);
   });
   if(data.rating){const k=Number(data.rating);if(![1,2,3].includes(k))throw Error('Ungültige Einschätzung.');
    const target=checkbox(form,`Check BoxBO${i}_${k}`)|| (i===10&&k===3?checkbox(form,'Check Box4BO10_3'):null);
