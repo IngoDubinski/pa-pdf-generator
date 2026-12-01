@@ -7,8 +7,8 @@ const EPSeite2Core = (()=>{
  const checkbox=(form,name)=>{try{return form.getCheckBox(name)}catch{return null}};
  function setFieldFont(field,size){
   const da='/Helv '+size+' Tf 0 g';
-  field.setFontSize(size);
   try{field.acroField.setDefaultAppearance(da);}catch{}
+  field.setFontSize(size);
   for(const widget of field.acroField.getWidgets())widget.dict.set(PDFLib.PDFName.of('DA'),PDFLib.PDFString.of(da));
  }
  function normalizeTextFields(form){
