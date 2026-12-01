@@ -80,6 +80,11 @@ async function excel(file){
 }
 function decodedStream(raw){return new TextDecoder('latin1').decode(PDF.decodePDFRawStream(raw).decode());}
 function pageContent(page){let c=page.node.Contents();if(c instanceof PDF.PDFArray)return [...Array(c.size())].map((_,i)=>decodedStream(c.lookup(i))).join('\n');return decodedStream(c);}
+function textOrigin(block){
+ const tm=[...block.matchAll(/-?[\\d.]+\\s+-?[\\d.]+\\s+-?[\\d.]+\\s+-?[\\d.]+\\s+(-?[\\d.]+)\\s+(-?[\\d.]+)\\s+Tm\\b/g)].find(m=>Math.abs(+m[1])>1e-6||Math.abs(+m[2])>1e-6);
+ const td=block.match(/(-?[\\d.]+)\\s+(-?[\\d.]+)\\s+Td/);
+ return {x:tm?+tm[1]:(td?+td[1]:null),y:tm?+tm[2]:(td?-Number(td[2]):null)};
+}
 function pageSegments(page){
  const font=page.node.Resources()?.lookup(PDF.PDFName.of('Font')),maps={};if(font)for(const k of font.keys()){
   const f=font.lookup(k),u=f?.lookup(PDF.PDFName.of('ToUnicode'));if(!u)continue;
@@ -91,10 +96,8 @@ function pageSegments(page){
  for(const part of src.matchAll(/\bBT\s*([\s\S]*?)\s*ET\b/g)){
   const b=part[1],f=b.match(/\/(F\d+)\s+[\d.]+\s+Tf/),map=maps[f?.[1]]||{},td=b.match(/(-?[\d.]+)\s+(-?[\d.]+)\s+Td/);
   const t=[...b.matchAll(/<([a-f0-9]+)>\s*Tj/gi)].map(g=>{let s='';for(let i=0;i<g[1].length;i+=4)s+=map[parseInt(g[1].slice(i,i+4),16)]||'';return s;}).join('');
-  // Some online exports use an identity Tm and put the real start position in the first Td.
-  // Older exports may put the absolute position directly in Tm; support both layouts.
-  const tm=[...b.matchAll(/-?[\d.]+\s+-?[\d.]+\s+-?[\d.]+\s+-?[\d.]+\s+(-?[\d.]+)\s+(-?[\d.]+)\s+Tm\b/g)].find(m=>Math.abs(+m[1])>1e-6||Math.abs(+m[2])>1e-6);
-  if(t)out.push({text:t,x:tm?+tm[1]:(td?+td[1]:null),y:tm?+tm[2]:(td?-Number(td[2]):null)});
+  const pos=textOrigin(b);
+  if(t)out.push({text:t,...pos});
  }
  // Some PDFs append WinAnsi text as /helv [<HEX>]TJ, not as ToUnicode Tj.
  // Detect only these text runs, so the footer IDs stay accessible after editing.
@@ -266,5 +269,5 @@ async function mergePdf(parts,onProgress=null){
  }
  form.updateFieldAppearances();return out.save({useObjectStreams:false});
 }
-return {GOALS,EVENTS,BO_LOCATIONS,BO_TEMPLATE_ROWS,boActivities,FALLBACK,excel,pageSegments,ident,green,indexPdfs,buildEP,annotate,mergePdf,shortDate,safe,cls,bytes};
+return {GOALS,EVENTS,BO_LOCATIONS,BO_TEMPLATE_ROWS,boActivities,FALLBACK,excel,pageSegments,textOrigin,ident,green,indexPdfs,buildEP,annotate,mergePdf,shortDate,safe,cls,bytes};
 })();
