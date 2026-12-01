@@ -12,6 +12,7 @@ function imageCount(page){const xo=page.node.Resources()?.lookup(PDF.PDFName.of(
 test('KP-Testdatei: 22 IDs werden erkannt und Stärken in den EP übernommen',async()=>{
  const scan=await C.indexPdfs([file('KP_Test_PA_2026.pdf')],'KP','7a');
  assert.equal(scan.index.size,22);assert.equal(scan.warnings.length,0);
+ for(const [key,item] of scan.index){assert.ok(item.assessment?.hasValues,key+' hat keine auswertbaren Werte');assert.ok(item.assessment.strengths.length>0,key+' hat keine erkannten Stärken');}
  assert.equal(scan.index.has('7a:4'),false);assert.equal(scan.index.has('7a:5'),false);
  const item=scan.index.get('7a:1');assert.ok(item?.assessment?.hasValues);
  assert.ok(item.assessment.strengths.includes('Kommunikationsfähigkeit'));
@@ -37,4 +38,14 @@ test('PV: oberes Namensfeld, untere Beschriftung und Unterschrift werden geschri
  assert.ok(hexText(raw,'Anna Beispiel'),'Schülername im Seiteninhalt vorhanden');
  assert.ok(hexText(raw,'Praxisberater Test'),'Mitarbeitername im Seiteninhalt vorhanden');
  assert.ok(imageCount(page)>0,'Unterschriftsbild als XObject eingebettet');
+});
+
+test('Ziele: Punkt 5 ist entfernt, die Infoquellen bleiben erhalten',()=>{
+ assert.doesNotMatch(C.GOALS,/(^|\\n)5\\./);
+ assert.match(C.GOALS,/Hilfreiche Internetangebote zur Berufsorientierung und Bewerbung/);
+ assert.match(C.GOALS,/BERUFENET, Check-U/);
+});
+test('Beschriftung bricht mit klarer Meldung ab statt stillschweigend zu fehlen',async()=>{
+ const item={file:file('KP_Test_PA_2026.pdf'),page:0,info:{blocks:[]}};
+ await assert.rejects(()=>C.annotate(item,'KP',{name:'Anna Beispiel'},{staff:'Praxisberater Test'},null),/Beschriftungsfeld/);
 });
