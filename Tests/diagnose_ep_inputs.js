@@ -30,3 +30,5 @@ const terms=['Name Schüler/in','Name Schüler','Name Projektmitarbeiter/in','Un
 // Final rerun after aligning legacy test assertions.
 
 // Also verifies the EP's own signature and PV-without-KP code paths.
+
+// Rerun after correcting the source-level integration assertion.
