@@ -1,8 +1,5 @@
 name: "EP-Vorlage: Schriftgröße vereinheitlichen"
 on:
-  push:
-    paths:
-      - '.github/workflows/normalize-ep-template.yml'
   workflow_dispatch:
 permissions:
   contents: write
