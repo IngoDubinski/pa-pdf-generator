@@ -9,13 +9,19 @@ const EPContinuation=(()=>{
  const check=(form,name)=>{try{return form.getCheckBox(name);}catch{return null;}};
  const rowKey=(page,row,suffix)=>`BOFort_${page}_${row}${suffix}`;
  const checkKey=(page,row,n)=>`BOFort_${page}_${row}_Check${n}`;
+ const setFieldFont=(field,size)=>{
+  const da='/Helv '+size+' Tf 0 g';
+  field.setFontSize(size);
+  try{field.acroField.setDefaultAppearance(da);}catch{}
+  for(const widget of field.acroField.getWidgets())widget.dict.set(P.PDFName.of('DA'),P.PDFString.of(da));
+ };
  const rectOf=(field)=>field?.acroField.getWidgets()?.[0]?.getRectangle();
  const short=s=>String(s||'').replace(/^(\d{2}\.\d{2}\.)\d{2}(\d{2})$/,'$1$2');
  function fit(field,value,width=90){
   const text=String(value??'').trim();
   const lines=text.split(/\r?\n/);
   const size=Math.min(8,Math.max(5,8*width/Math.max(width,Math.max(...lines.map(s=>s.length),1)*4.1)));
-  field.setFontSize(size);field.setText(text);
+  field.setText(text);setFieldFont(field,size);
   return field;
  }
  function list(form){const pages=[];
@@ -55,7 +61,7 @@ const EPContinuation=(()=>{
     const name=rowKey(index,i,suffix),field=form.createTextField(name);
     if(prev.isMultiline())field.enableMultiline();
     field.addToPage(page,{...rect,backgroundColor:undefined,borderColor:undefined,borderWidth:0});
-    field.setFontSize(8);
+    setFieldFont(field,8);
    }
    for(let n=1;n<=3;n++){
     const originalName=i===10&&n===3?'Check Box4BO10_3':`Check BoxBO${i}_${n}`;
