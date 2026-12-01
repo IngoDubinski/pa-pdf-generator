@@ -76,3 +76,17 @@ test('Klassenfallback gilt nur für ausdrücklich markierte Demodateien',()=>{
  assert.match(core,/klass=parsedClass\|\|\(testFile\?cls\(onlyClass\):''\)/);
  assert.doesNotMatch(core,/fileClass=cls\(file\.name/);
 });
+
+test('Online-PDF: Textposition aus erstem Td statt aus leerem Identity-Tm',()=>{
+ const pos=C.textOrigin('1 0 0 -1 0 0 Tm 179 -894 Td <0001> Tj');
+ assert.deepEqual(pos,{x:179,y:894});
+ const absolute=C.textOrigin('1 0 0 -1 179 894 Tm 4 0 Td <0001> Tj');
+ assert.deepEqual(absolute,{x:179,y:894});
+});
+test('Online-KP: grüne Kompetenzbalken mit scn-Farboperator werden erkannt',()=>{
+ const raw=[0,1,2,3].map(i=>'0.407843137 0.752941176 0.176470588 scn q 12.2760829 0 0 12.2760829 0 0 cm '+(204+i*22)+' 196 22 14 re f Q').join('\\n');
+ const result=C.green({raw,blocks:[{text:'Kommunikationsfähigkeit',x:6,y:215}]});
+ assert.equal(result.hasValues,true);
+ assert.deepEqual(result.values,[{name:'Kommunikationsfähigkeit',score:4}]);
+ assert.deepEqual(result.strengths,['Kommunikationsfähigkeit']);
+});
