@@ -69,3 +69,10 @@ test('App wartet auf Unterschrift und beschriftet PV unabhängig vom KP',()=>{
  assert.match(app,/if\(docs\.includes\('KP'\)&&kp\)/);
  assert.match(app,/if\(docs\.includes\('PV'\)&&pv\)/);
 });
+
+test('Klassenfallback gilt nur für ausdrücklich markierte Demodateien',()=>{
+ const core=fs.readFileSync(path.join(root,'ep-core.js'),'utf8');
+ assert.match(core,/testFile=\/AC\\s\*\[-–\]\?\\s\*Einheit/);
+ assert.match(core,/klass=parsedClass\|\|\(testFile\?cls\(onlyClass\):''\)/);
+ assert.doesNotMatch(core,/fileClass=cls\(file\.name/);
+});
