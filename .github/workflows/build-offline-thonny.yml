@@ -25,10 +25,10 @@ jobs:
           set -euo pipefail
           VERSION="1.6.20"
           DATE="01.12.2026"
-          FOLDER="PA-Tools_Thonny_Offline_v\${VERSION}"
-          mkdir -p "build/\${FOLDER}"
+          FOLDER="PA-Tools_Thonny_Offline_v${VERSION}"
+          mkdir -p "build/${FOLDER}"
 
-          rsync -a ./ "build/\${FOLDER}/" \
+          rsync -a ./ "build/${FOLDER}/" \
             --exclude='.git/' \
             --exclude='.github/' \
             --exclude='Tests/' \
@@ -39,7 +39,7 @@ jobs:
             --exclude='START_HIER.txt' \
             --exclude='OFFLINE_README.md'
 
-          cat > "build/\${FOLDER}/access.js" <<'EOF'
+          cat > "build/${FOLDER}/access.js" <<'EOF'
           /* Offline-Ausgabe: Alle Werkzeuge laufen lokal auf 127.0.0.1. */
           const PAAccess = Object.freeze({
             allowed: () => true,
@@ -51,7 +51,7 @@ jobs:
           });
           EOF
 
-          cat > "build/\${FOLDER}/admin.html" <<'EOF'
+          cat > "build/${FOLDER}/admin.html" <<'EOF'
           <!doctype html>
           <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
           <title>Offline-Verwaltung · Praxisberater-Tools</title><link rel="stylesheet" href="style.css?v=165"></head>
@@ -85,7 +85,7 @@ jobs:
           p.write_text(s, encoding="utf-8")
           PY
 
-          cat > "build/\${FOLDER}/PA_Tools_offline_starten.py" <<'PY'
+          cat > "build/${FOLDER}/PA_Tools_offline_starten.py" <<'PY'
           """Praxisberater-Tools Offline v1.6.20 – Start über Thonny (F5).
           Python 3.8+, nur Standardbibliothek. Server nur auf 127.0.0.1.
           Port 8765 bleibt fest, damit das Browserprofil erhalten bleibt.
@@ -185,7 +185,7 @@ jobs:
               main()
           PY
 
-          cat > "build/\${FOLDER}/START_HIER.txt" <<'EOF'
+          cat > "build/${FOLDER}/START_HIER.txt" <<'EOF'
           PRAXISBERATER-TOOLS – OFFLINE v1.6.20
           =====================================
 
@@ -208,7 +208,7 @@ jobs:
           - Schülerdateien und erzeugte PDFs lokal speichern; niemals in GitHub hochladen.
           EOF
 
-          cat > "build/\${FOLDER}/OFFLINE_README.md" <<'EOF'
+          cat > "build/${FOLDER}/OFFLINE_README.md" <<'EOF'
           # Praxisberater-Tools Offline v1.6.20
 
           Diese Ausgabe enthält den aktuellen Stand der Webwerkzeuge aus dem Repository und startet sie lokal über Thonny.
@@ -231,28 +231,28 @@ jobs:
           Den kompletten Ordner zusammenlassen. Port 8765 ist absichtlich fest, damit gespeicherte Profildaten und Unterschrift beim nächsten Start unter derselben lokalen Browseradresse wieder verfügbar sind. Das Startfenster erst schließen, wenn die Arbeit beendet ist.
           EOF
 
-          cat > "build/\${FOLDER}/OFFLINE_VERSION.txt" <<EOF
-          Praxisberater-Tools Offline v\${VERSION}
-          Stand: \${DATE}
+          cat > "build/${FOLDER}/OFFLINE_VERSION.txt" <<EOF
+          Praxisberater-Tools Offline v${VERSION}
+          Stand: ${DATE}
           Quelle: GitHub main zum Zeitpunkt des Paketbaus
           Offline-Modus: lokaler HTTP-Server auf 127.0.0.1:8765
           EOF
 
-          test -f "build/\${FOLDER}/ep-core.js"
-          test -f "build/\${FOLDER}/ep-testdaten.js"
-          test -f "build/\${FOLDER}/Vorlagen/Testdaten/KP_Test_PA_2026.pdf"
-          test -f "build/\${FOLDER}/Vorlagen/Testdaten/PV_Test_PA_2026.pdf"
-          test ! -f "build/\${FOLDER}/admin.js"
-          grep -q "Offline-Version benötigt keinen Freigabelink" "build/\${FOLDER}/index.html"
+          test -f "build/${FOLDER}/ep-core.js"
+          test -f "build/${FOLDER}/ep-testdaten.js"
+          test -f "build/${FOLDER}/Vorlagen/Testdaten/KP_Test_PA_2026.pdf"
+          test -f "build/${FOLDER}/Vorlagen/Testdaten/PV_Test_PA_2026.pdf"
+          test ! -f "build/${FOLDER}/admin.js"
+          grep -q "Offline-Version benötigt keinen Freigabelink" "build/${FOLDER}/index.html"
 
           cd build
-          zip -qr "../PA-Tools_Thonny_Offline_v\${VERSION}.zip" "\${FOLDER}"
+          zip -qr "../PA-Tools_Thonny_Offline_v${VERSION}.zip" "${FOLDER}"
           cd ..
-          ls -lh "PA-Tools_Thonny_Offline_v\${VERSION}.zip"
+          ls -lh "PA-Tools_Thonny_Offline_v${VERSION}.zip"
 
       - name: GitHub-Release mit ZIP veröffentlichen
         env:
-          GH_TOKEN: \${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
