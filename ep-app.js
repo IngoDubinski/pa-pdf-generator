@@ -90,7 +90,7 @@ async function openDB(){return new Promise((ok,fail)=>{const r=indexedDB.open(db
 async function storeSig(data){const db=await openDB();try{await new Promise((ok,no)=>{const tx=db.transaction('assets','readwrite');tx.objectStore('assets').put(data,'signature');tx.oncomplete=ok;tx.onerror=()=>no(tx.error);});}finally{db.close();}}
 async function readSig(){const db=await openDB();try{return await new Promise((ok,no)=>{const tx=db.transaction('assets','readonly'),r=tx.objectStore('assets').get('signature');r.onsuccess=()=>ok(r.result||null);r.onerror=()=>no(r.error);});}finally{db.close();}}
 async function forgetSig(){const db=await openDB();try{await new Promise((ok,no)=>{const tx=db.transaction('assets','readwrite');tx.objectStore('assets').delete('signature');tx.oncomplete=ok;tx.onerror=()=>no(tx.error);});}finally{db.close();}}
-async function initSig(){try{signBytes=PAProfile.getSignatureBytes()||await readSig();$('epSignStatus').textContent=signBytes?'Eine lokale Unterschrift ist gespeichert.':'Noch keine Unterschrift gespeichert.';}catch(e){$('epSignStatus').textContent='Browser-Speicher für Unterschrift nicht verfügbar: '+e.message;}}initSig();window.addEventListener('pa-profile-changed',()=>{const b=PAProfile.getSignatureBytes();if(b){signBytes=b;$('epUseSign').checked=PAProfile.get()?.useSignature!==false;$('epSignStatus').textContent='Unterschrift aus persönlichem Profil übernommen.';}});
+async function initSig(){try{signBytes=PAProfile.getSignatureBytes()||await readSig();$('epSignStatus').textContent=signBytes?'Eine lokale Unterschrift ist gespeichert.':'Noch keine Unterschrift gespeichert.';}catch(e){$('epSignStatus').textContent='Browser-Speicher für Unterschrift nicht verfügbar: '+e.message;}}const signatureReady=initSig();window.addEventListener('pa-profile-changed',()=>{const b=PAProfile.getSignatureBytes();if(b){signBytes=b;$('epUseSign').checked=PAProfile.get()?.useSignature!==false;$('epSignStatus').textContent='Unterschrift aus persönlichem Profil übernommen.';}});
 $('epSignFile').addEventListener('change',async()=>{const f=$('epSignFile').files[0];if(!f)return;if(!/^image\/(png|jpeg)$/.test(f.type)){alert('Bitte PNG oder JPG wählen.');return;}try{signBytes=new Uint8Array(await f.arrayBuffer());await storeSig(signBytes);$('epUseSign').checked=true;$('epSignStatus').textContent=`Unterschrift lokal gespeichert (${f.name}).`;}catch(e){$('epSignStatus').textContent='Unterschrift konnte nicht gespeichert werden: '+e.message;}});
 $('epForgetSign').addEventListener('click',async()=>{try{await forgetSig();signBytes=null;$('epSignFile').value='';$('epSignStatus').textContent='Unterschrift gelöscht.';}catch(e){alert(e.message);}});
 async function scan(onProgress=null,onlyStudents=null){if(!students.length||!activeClass)throw Error('Bitte zuerst Excel-Schülerliste und Klasse wählen.');
@@ -117,6 +117,7 @@ async function generate(single=false){
  epProgress.start('Vorbereitung: ausgewählte Klasse '+activeClass.toUpperCase());
  try{
   await pause(); // Browser darf Balken und Sanduhr malen, bevor die CPU-lastige PDF-Verarbeitung beginnt.
+  await signatureReady; // Gespeicherte Unterschrift sicher laden, bevor PDFs erstellt werden.
   const targets=single?S.selected(students,activeClass,selectedIndexSet()):null;
   const {selected,warnings}=await scan((pct,msg)=>epProgress.update(pct,msg),targets);
   const chosen=S.sortStudents(selected,$('epSort').value);
@@ -128,8 +129,8 @@ async function generate(single=false){
    const label=`${i+1}/${chosen.length} Schüler: ${st.name}`;
    epProgress.update(33+53*i/chosen.length,label+' – Dokumente vorbereiten …');await pause();
    if(docs.includes('EP')){epProgress.update(33+53*(i+.2)/chosen.length,label+' – EP erstellen');outputs.push(['EP',await C.buildEP(st,s,kp?.assessment,tpl,sign)]);}
-   if(kp){if(docs.includes('KP')){epProgress.update(33+53*(i+.45)/chosen.length,label+' – KP beschriften');outputs.push(['KP',await C.annotate(kp,'KP',st,s,sign)]);}
-    if(docs.includes('PV')&&pv){epProgress.update(33+53*(i+.65)/chosen.length,label+' – PV beschriften');outputs.push(['PV',await C.annotate(pv,'PV',st,s,sign)]);}}
+   if(docs.includes('KP')&&kp){epProgress.update(33+53*(i+.45)/chosen.length,label+' – KP beschriften');outputs.push(['KP',await C.annotate(kp,'KP',st,s,sign)]);}
+   if(docs.includes('PV')&&pv){epProgress.update(33+53*(i+.65)/chosen.length,label+' – PV beschriften');outputs.push(['PV',await C.annotate(pv,'PV',st,s,sign)]);}
    for(const [kind] of outputs)realizedTypes.add(kind);
    if(!outputs.length){skipped.push(st.name);epProgress.update(33+53*(i+1)/chosen.length,label+' – keine passenden Dokumente');continue;}
    if(mode==='class'||mode==='single'){parts.push(...outputs.map(x=>x[1]));}
