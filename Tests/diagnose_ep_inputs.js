@@ -26,3 +26,5 @@ const terms=['Name Schüler/in','Name Schüler','Name Projektmitarbeiter/in','Un
 // Regression suite includes the actual 22-page KP/PV samples.
 
 // Run updated regression checks after changes to the EP input flow.
+
+// Final rerun after aligning legacy test assertions.
