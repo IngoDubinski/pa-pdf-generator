@@ -91,8 +91,9 @@ function pageSegments(page){
  for(const part of src.matchAll(/\bBT\s*([\s\S]*?)\s*ET\b/g)){
   const b=part[1],f=b.match(/\/(F\d+)\s+[\d.]+\s+Tf/),map=maps[f?.[1]]||{},td=b.match(/(-?[\d.]+)\s+(-?[\d.]+)\s+Td/);
   const t=[...b.matchAll(/<([a-f0-9]+)>\s*Tj/gi)].map(g=>{let s='';for(let i=0;i<g[1].length;i+=4)s+=map[parseInt(g[1].slice(i,i+4),16)]||'';return s;}).join('');
-  // Profil-AC uses absolute Tm coordinates; Td commands inside each glyph run are only advances.
-  const tm=b.match(/-?[\d.]+\s+-?[\d.]+\s+-?[\d.]+\s+-?[\d.]+\s+(-?[\d.]+)\s+(-?[\d.]+)\s+Tm\b/);
+  // Some online exports use an identity Tm and put the real start position in the first Td.
+  // Older exports may put the absolute position directly in Tm; support both layouts.
+  const tm=[...b.matchAll(/-?[\d.]+\s+-?[\d.]+\s+-?[\d.]+\s+-?[\d.]+\s+(-?[\d.]+)\s+(-?[\d.]+)\s+Tm\b/g)].find(m=>Math.abs(+m[1])>1e-6||Math.abs(+m[2])>1e-6);
   if(t)out.push({text:t,x:tm?+tm[1]:(td?+td[1]:null),y:tm?+tm[2]:(td?-Number(td[2]):null)});
  }
  // Some PDFs append WinAnsi text as /helv [<HEX>]TJ, not as ToUnicode Tj.
@@ -114,18 +115,18 @@ function ident(text,kind){const top=kind==='PV'?text.match(/Sch[üu]ler\s*ID\s*:
 function green(pageinfo){
  // Profil AC draws green filled rectangles using RGB 'rg', not 'scn'.
  // Follow fill colors across consecutive rectangles, not just the first bar in a run.
- const cells=[],ops=/(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+rg\b|\/[A-Za-z0-9]+\s+scn\b|(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+re\s+f\b/g;
+ const cells=[],ops=/(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(?:rg|scn)\b|\/[A-Za-z0-9]+\s+scn\b|(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+re\s+f\b/g;
  let isGreen=false;
  for(const m of pageinfo.raw.matchAll(ops)){
   if(m[1]!==undefined){
-   isGreen=Math.abs(+m[1]-0.407843)<0.012&&Math.abs(+m[2]-0.752941)<0.012&&Math.abs(+m[3]-0.176471)<0.012;
+   isGreen=Math.abs(+m[1]-.407843)<.012&&Math.abs(+m[2]-.752941)<.012&&Math.abs(+m[3]-.176471)<.012;
    continue;
   }
-  if(m[4]===undefined){isGreen=false;continue;} // patterned fill
+  if(m[4]===undefined){isGreen=false;continue;} // pattern-based fills are not rating bars
   if(!isGreen)continue;
-  const [x,y,w,h]=m.slice(4,8).map(Number);
+  const [x,y,w,height]=m.slice(4,8).map(Number);
   // Exclude the legend and non-competency drawings.
-  if(x<195||x>650||y<155||y>590||w<18||w>24||h<11||h>16)continue;
+  if(x<195||x>650||y<155||y>590||w<18||w>24||height<11||height>16)continue;
   cells.push({x,y,side:x<400?'L':'R'});
  }
  const groups=new Map();
