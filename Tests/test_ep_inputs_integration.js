@@ -56,3 +56,16 @@ test('Beschriftung bricht mit klarer Meldung ab statt stillschweigend zu fehlen'
  const item={file:file('KP_Test_PA_2026.pdf'),page:0,info:{blocks:[]}};
  await assert.rejects(()=>C.annotate(item,'KP',{name:'Anna Beispiel'},{staff:'Praxisberater Test'},null),/Beschriftungsfeld/);
 });
+
+test('EP: Mitarbeitername und Unterschrift werden ebenfalls eingebettet',async()=>{
+ const ep=await C.buildEP({cls:'7a',id:1,name:'Anna Beispiel',birth:'01.02.2013'}, {school:'Testschule',staff:'Praxisberater Test',goals:C.GOALS,events:{},extraEvents:[]}, {hasValues:true,strengths:['Teamfähigkeit']},template,png);
+ const doc=await PDF.PDFDocument.load(ep),page=doc.getPages()[0],raw=C.pageSegments(page).raw;
+ assert.ok(hexText(raw,'Praxisberater Test'));
+ assert.ok(imageCount(page)>0);
+});
+test('App wartet auf Unterschrift und beschriftet PV unabhängig vom KP',()=>{
+ const app=fs.readFileSync(path.join(root,'ep-app.js'),'utf8');
+ assert.match(app,/await signatureReady/);
+ assert.match(app,/if\\(docs\\.includes\\('KP'\\)&&kp\\)/);
+ assert.match(app,/if\\(docs\\.includes\\('PV'\\)&&pv\\)/);
+});
