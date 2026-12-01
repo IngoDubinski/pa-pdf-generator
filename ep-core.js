@@ -204,12 +204,24 @@ async function buildEP(student,settings,assessment,template,signBytes){
  // Auch leere Formularfelder bekommen eine feste, lesbare Schriftgröße.
  normalizeTextFields(form);
  for(const [key,value] of Object.entries({'Name Schülerin Schüler':student.name,'Klasse':student.cls,'Name Schule':settings.school,'Geburtsdatum':student.birth,'persönliche Stärken Start':assessment?.strengths?.length?assessment.strengths.join(', '):assessment?.hasValues?'Keine Merkmale mit hoher Ausprägung erkannt':FALLBACK,'BO Ziele Start':settings.goals||''}))adjustField(form,key,value);
- const activities=boActivities(student,settings);
- for(const [i,entry] of activities.slice(0,BO_TEMPLATE_ROWS).entries()){
-  const row=i+1;adjustField(form,`BO${row} Datum`,shortDate(entry.date));
-  adjustField(form,`BO${row}`,entry.name);adjustField(form,`BO${row} Ort`,entry.place);
+ if(settings.firstPageOnly){
+  // Seite 2 und deren Formularfelder vollständig entfernen; Seite 1 bleibt ausfüllbar.
+  const firstPageRef=pdf.getPages()[0].ref.toString();
+  for(const field of [...form.getFields()]){
+   const pageRefs=field.acroField.getWidgets()
+    .map(widget=>widget.dict.get(PDF.PDFName.of('P'))?.toString())
+    .filter(Boolean);
+   if(pageRefs.length&&pageRefs.every(ref=>ref!==firstPageRef))form.removeField(field);
+  }
+  for(let pageIndex=pdf.getPageCount()-1;pageIndex>=1;pageIndex--)pdf.removePage(pageIndex);
+ }else{
+  const activities=boActivities(student,settings);
+  for(const [i,entry] of activities.slice(0,BO_TEMPLATE_ROWS).entries()){
+   const row=i+1;adjustField(form,`BO${row} Datum`,shortDate(entry.date));
+   adjustField(form,`BO${row}`,entry.name);adjustField(form,`BO${row} Ort`,entry.place);
+  }
+  if(activities.length>BO_TEMPLATE_ROWS)await appendBOContinuation(pdf,form,activities.slice(BO_TEMPLATE_ROWS),student);
  }
- if(activities.length>BO_TEMPLATE_ROWS)await appendBOContinuation(pdf,form,activities.slice(BO_TEMPLATE_ROWS),student);
  const first=pdf.getPages()[0];if(settings.staff||signBytes){
   // Keep line visible; printed name below the line next to original label.
   first.drawRectangle({x:69,y:first.getHeight()-448.8,width:252,height:12.8,color:PDF.rgb(1,1,1)});
