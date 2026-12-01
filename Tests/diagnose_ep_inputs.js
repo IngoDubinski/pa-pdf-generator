@@ -20,3 +20,5 @@ const terms=['Name Schüler/in','Name Schüler','Name Projektmitarbeiter/in','Un
   }
  }
 })().catch(e=>{console.error(e);process.exit(1)});
+
+// Integration tests are run by the same diagnostic workflow.
