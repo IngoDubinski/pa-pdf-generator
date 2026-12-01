@@ -1,0 +1,53 @@
+name: EP Generator – Einseitige Ausgabe testen
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "ep-core.js"
+      - "ep-app.js"
+      - "ep-generator.html"
+      - ".github/workflows/test-ep-single-page.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: EP-Ausgabe mit pdf-lib prüfen
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const vm = require('node:vm');
+          const assert = require('node:assert/strict');
+          const PDFLib = require('./js/pdf-lib.min.js');
+          const source = fs.readFileSync('ep-core.js', 'utf8');
+          const sandbox = { window: { PDFLib }, console, TextEncoder, TextDecoder, Uint8Array, Uint8ClampedArray, ArrayBuffer, Buffer };
+          vm.createContext(sandbox);
+          vm.runInContext(source + '\nglobalThis.__EPCore = EPCore;', sandbox);
+          const C = sandbox.__EPCore;
+
+          (async () => {
+            const template = new Uint8Array(fs.readFileSync('Vorlagen/EP/Entwicklungsplan_ausfuellbar.pdf'));
+            const student = { name: 'Testperson', cls: '7a', birth: '01.01.2012' };
+            const base = { school: 'Tests-Schule', staff: '', goals: 'Testziel', events: {}, extraEvents: [] };
+
+            const onePageBytes = await C.buildEP(student, { ...base, firstPageOnly: true }, null, template, null);
+            const onePage = await PDFLib.PDFDocument.load(onePageBytes);
+            assert.equal(onePage.getPageCount(), 1, 'Einseitige Ausgabe muss genau eine Seite enthalten.');
+            const onePageForm = onePage.getForm();
+            assert.ok(onePageForm.getTextField('Name Schülerin Schüler'), 'Formularfelder auf Seite 1 müssen erhalten bleiben.');
+            assert.throws(() => onePageForm.getTextField('BO1 Datum'), 'Formularfelder von Seite 2 dürfen nicht enthalten sein.');
+
+            const fullBytes = await C.buildEP(student, { ...base, firstPageOnly: false }, null, template, null);
+            const full = await PDFLib.PDFDocument.load(fullBytes);
+            assert.equal(full.getPageCount(), 2, 'Standardausgabe muss weiterhin zwei Seiten enthalten.');
+            assert.ok(full.getForm().getTextField('BO1 Datum'), 'BO-Felder von Seite 2 müssen in der Standardausgabe erhalten bleiben.');
+
+            console.log('OK: Einseitige Ausgabe hat 1 Seite; Standardausgabe hat 2 Seiten; Seite 1 bleibt ausfüllbar.');
+          })().catch(error => { console.error(error); process.exit(1); });
+          NODE
