@@ -30,8 +30,8 @@ jobs:
             for (const field of form.getFields()) {
               if (!(field instanceof PDFTextField)) continue;
               const name = field.getName();
-              const size = /^BO\\d+ Datum$/.test(name) ? 7.6
-                : /^BO\\d+/.test(name) ? 8.2
+              const size = /^BO[0-9]+ Datum$/.test(name) ? 7.6
+                : /^BO[0-9]+/.test(name) ? 8.2
                 : name === 'persönliche Stärken Start' ? 8.5
                 : name === 'BO Ziele Start' ? 8.2 : 9.5;
               const da = '/Helv ' + size + ' Tf 0 g';
