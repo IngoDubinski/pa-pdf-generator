@@ -1,0 +1,20 @@
+name: "Diagnose: EP-Eingabe-PDFs"
+on:
+  push:
+    paths:
+      - 'Tests/diagnose_ep_inputs.js'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: PDF-Library installieren
+        run: npm install --no-save pdf-lib@1.17.1
+      - name: KP-/PV-Testdateien untersuchen
+        run: node Tests/diagnose_ep_inputs.js
