@@ -36,3 +36,5 @@ const terms=['Name Schüler/in','Name Schüler','Name Projektmitarbeiter/in','Un
 // Trigger regression checks after restoring the conservative real-PDF class mapping.
 
 // Run regression suite after adding real online-PDF parser support.
+
+// Re-run after fixing the online-PDF text-coordinate parser.
