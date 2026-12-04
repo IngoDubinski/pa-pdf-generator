@@ -9,7 +9,7 @@ const clean=x=>String(x||'').replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').trim().slice(
 const fmt=x=>{if(!/^\d{4}-\d\d-\d\d$/.test(x||''))return '';const [y,m,d]=x.split('-');const dt=new Date(`${x}T12:00:00Z`);return `${d}.${m}.${y} (${['So','Mo','Di','Mi','Do','Fr','Sa'][dt.getUTCDay()]})`;};
 const compact=x=>{const bits=String(x||'').split(/[,;\n]/).map(x=>x.trim()).filter(Boolean);return bits;};
 function normClass(x){return String(x||'').trim().replace(/^([0-9]+)([a-z])$/i,(_,n,l)=>n+l.toLowerCase());}
-function getNameParts(name){const a=String(name||'').trim().split(/\s+/).filter(Boolean);return a.length<2?['',a[0]||'']:[a.slice(0,-1).join(' '),a.at(-1)];}
+function getNameParts(value){if(value&&typeof value==='object'){const first=String(value.firstName||'').trim(),last=String(value.lastName||'').trim();if(first||last)return [first,last];value=value.name;}const a=String(value||'').trim().split(/\s+/).filter(Boolean);return a.length<2?['',a[0]||'']:[a.slice(0,-1).join(' '),a.at(-1)];}
 function compareStudents(a,b){const cs=normClass(a.cls).localeCompare(normClass(b.cls),'de',{numeric:true,sensitivity:'base'});if(cs)return cs;const an=getNameParts(a),bn=getNameParts(b);return an[1].localeCompare(bn[1],'de',{sensitivity:'base'})||an[0].localeCompare(bn[0],'de',{sensitivity:'base'});}
 function got(){return roster.filter((x,i)=>selected.has(i)).sort(compareStudents).map(x=>({...x,cls:normClass(x.cls)}));}
 const studentKey=st=>normClass(st.cls)+'|'+st.name.trim().toLocaleLowerCase('de');
@@ -219,7 +219,7 @@ async function printPDF(documents){const pdf=await P.PDFDocument.create(),regula
  for(const d of documents){let page=pdf.addPage([W,H]),y=790;const push=(text,opts={})=>{const size=opts.size||10,font=opts.bold?bold:regular,margin=45;for(const line of pdfLines(text,size,font,W-margin*2)){if(y<60){page=pdf.addPage([W,H]);y=790;}page.drawText(line.slice(0,260),{x:margin,y,size,font,color:P.rgb(.13,.18,.27)});y-=size+5;}y-=opts.gap??8;};push(d.title,{size:17,bold:true,gap:20});for(const line of d.lines)push(line);if(d.rows?.length){y-=8;for(const r of d.rows){push(r.join('  |  '),{size:9,gap:3});}}}
  return pdf.save();}
 // XLSX: Originalvorlage bearbeiten, alle Formatierungen, Druck- und Tabellen-Einstellungen erhalten.
-function nameParts(name){const words=String(name||'').trim().split(/\s+/).filter(Boolean);return words.length<2?[words[0]||'','']:[words.slice(0,-1).join(' '),words.at(-1)];}
+function nameParts(value){if(value&&typeof value==='object'){const first=String(value.firstName||'').trim(),last=String(value.lastName||'').trim();if(first||last)return [first,last];value=value.name;}const words=String(value||'').trim().split(/\s+/).filter(Boolean);return words.length<2?[words[0]||'','']:[words.slice(0,-1).join(' '),words.at(-1)];}
 async function feedbackXlsx(d,students){
  const r=await fetch('Vorlagen/BE/TN_Liste_Feedback_Original.xlsx');if(!r.ok)throw Error('Originalvorlage Feedback fehlt.');
  const z=await Z.loadAsync(await r.arrayBuffer()),ns='http://schemas.openxmlformats.org/spreadsheetml/2006/main';
