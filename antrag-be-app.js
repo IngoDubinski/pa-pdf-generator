@@ -341,6 +341,12 @@ async function feedbackPdf(d,students){
  }
  for(const x of xs.slice(1,10))line(x,116.578,x,tableBottom,.58);
  for(let i=0;i<=slots;i++)line(left,headerBottom+i*rowH,right,headerBottom+i*rowH,.58);
+ // Geschlossene Außenumrandung um Kopfzeile und gesamten Tabellenbereich.
+ page.drawRectangle({
+  x:X(left),y:H-Y(tableBottom),
+  width:X(right)-X(left),height:Y(tableBottom)-Y(headerTop),
+  borderColor:ink,borderWidth:1.05*zoom
+ });
  drawTextTop('Berufsfelderkundung - Teilnehmerliste',51.14,58.03,18,bold,'left',null,.97);
  const labelX=51.14,valueX=135.173,detailTop=[72.59,83.55,94.50,105.46];
  drawTextTop('Schule:',labelX,detailTop[0],11,normal,'left',null,.98);
