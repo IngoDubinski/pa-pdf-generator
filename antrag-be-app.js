@@ -290,9 +290,10 @@ async function feedbackXlsx(d,students){
 async function feedbackPdf(d,students){
  // Gleiche A4-Querformat-TN-Tabelle wie in Excel, auf eine Seite skaliert.
  const pdf=await P.PDFDocument.create(),normal=await pdf.embedFont(P.StandardFonts.Helvetica),bold=await pdf.embedFont(P.StandardFonts.HelveticaBold),italic=await pdf.embedFont(P.StandardFonts.HelveticaOblique);
- const W=841.89,H=595.28,baseZoom=.77,baseLeft=50.35,baseTop=53.23,rowH=19.0548,slots=Math.max(8,students.length),extra=slots-8;
- const available=H-108,baseContent=331.18-baseTop+extra*rowH,zoom=Math.min(1,Math.floor(77*available/baseContent)/77);
- const X=x=>baseLeft+(x-baseLeft)*zoom,Y=y=>baseTop+(y-baseTop)*zoom;
+ const W=841.89,H=595.28,baseZoom=.74,baseLeft=50.35,baseTop=53.23,rowH=19.0548,slots=Math.max(8,students.length),extra=slots-8;
+ const contentBottom=333.5+extra*rowH,targetBottom=H-42;
+ const zoom=Math.min(.92,Math.floor(100*(targetBottom-baseTop)/(contentBottom-baseTop))/100);
+ const X=x=>W/2+(x-W/2)*zoom,Y=y=>baseTop+(y-baseTop)*zoom;
  const ink=P.rgb(.10,.10,.10),pale=P.rgb(.949,.949,.949);
  const clean=value=>String(value??'').replace(/[–—]/g,'-').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/[^\u0020-\u00ff]/g,'');
  const dateText=(()=>{if(!/^\d{4}-\d\d-\d\d$/.test(d.date||''))return '';const [y,m,day]=d.date.split('-');return Number(m)+'/'+Number(day)+'/'+y;})();
@@ -331,6 +332,13 @@ async function feedbackPdf(d,students){
  const headerTop=116.49,headerBottom=135.633,tableBottom=headerBottom+slots*rowH,left=50.354,right=786.571;
  const fill=(x1,x2)=>page.drawRectangle({x:X(x1),y:H-Y(headerBottom),width:(x2-x1)*zoom,height:(headerBottom-headerTop)*zoom,color:pale});
  fill(xs[0],xs[6]);fill(xs[9],xs[10]);
+ // Dezente Zebra-Streifen: jede zweite Teilnehmerzeile erhält einen hellblauen Hintergrund.
+ for(let i=0;i<slots;i++){
+  if(i%2===1){
+   const rowTop=headerBottom+i*rowH,rowBottom=rowTop+rowH;
+   page.drawRectangle({x:X(left),y:H-Y(rowBottom),width:X(right)-X(left),height:Y(rowBottom)-Y(rowTop),color:P.rgb(.953,.969,.988)});
+  }
+ }
  for(const x of xs.slice(1,10))line(x,116.578,x,tableBottom,.58);
  for(let i=0;i<=slots;i++)line(left,headerBottom+i*rowH,right,headerBottom+i*rowH,.58);
  drawTextTop('Berufsfelderkundung - Teilnehmerliste',51.14,58.03,18,bold,'left',null,.97);
