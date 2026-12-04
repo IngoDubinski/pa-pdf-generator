@@ -241,7 +241,7 @@ async function feedbackXlsx(d,students){
  for(const row of rows.filter(row=>{const n=+row.getAttribute('r');return n>=7&&n<=14;}))ss.removeChild(row);
  const anchor=tail[0]||null;
  for(let i=0;i<count;i++){const no=7+i,row=src.cloneNode(true);row.setAttribute('r',String(no));for(const c of [...row.childNodes])if(c.localName==='c')c.setAttribute('r',c.getAttribute('r').replace(/\d+$/,no));const st=students[i],parts=st?nameParts(st):['',''];for(const [col,value] of [['A',st?i+1:''],['B',st?normClass(st.cls):''],['C',parts[0]],['D',parts[1]],['E',''],['F',''],['G','J'],['H','K'],['I','L'],['J','']])put(row,col,value);ss.insertBefore(row,anchor);}
- const profile=window.PAProfile?.get?.(),adviser=String(profile?.name||d.leaderFullName||d.leader||'').trim();
+ const profile=window.PAProfile?.get?.(),adviser=String(profile?.name||'').trim();
  const adviserRow=rows.find(row=>+row.getAttribute('r')===18+delta);
  putItalic(adviserRow,'C',adviser);
  const dim=doc.getElementsByTagNameNS(ns,'dimension')[0];if(dim)dim.setAttribute('ref','A1:J'+(18+delta));
@@ -258,7 +258,16 @@ async function feedbackPdf(d,students){
  const X=x=>baseLeft+(x-baseLeft)*zoom,Y=y=>baseTop+(y-baseTop)*zoom;
  const ink=P.rgb(0,0,0),grey=P.rgb(.949,.949,.949);
  const dateText=(()=>{if(!/^\d{4}-\d\d-\d\d$/.test(d.date||''))return '';const [y,m,day]=d.date.split('-');return Number(m)+'/'+Number(day)+'/'+y;})();
- const profile=window.PAProfile?.get?.(),adviser=String(profile?.name||d.leaderFullName||d.leader||'').trim();
+ const profile=window.PAProfile?.get?.(),adviser=String(profile?.name||'').trim();
+ const useSign=$('beUseSign')?.checked!==false&&profile?.useSignature!==false&&!!profile?.signature;
+ let signature=null;
+ if(useSign){
+  const bytes=window.PAProfile?.getSignatureBytes?.();
+  if(bytes?.byteLength){
+   try{signature=profile.signature.startsWith('data:image/png;')?await pdf.embedPng(bytes):await pdf.embedJpg(bytes);}
+   catch(error){console.warn('Unterschriftsbild konnte nicht in die TN-PDF eingebettet werden:',error);}
+  }
+ }
  const page=pdf.addPage([W,H]);
  function drawTextTop(value,x,top,size,font,align,maxWidth){const str=String(value??'');if(!str)return;const fs=size*baseZoom*zoom;let txt=str;const limit=maxWidth?maxWidth*zoom:null;if(limit){while(txt.length>1&&font.widthOfTextAtSize(txt,fs)>limit)txt=txt.slice(0,-1);if(txt!==str&&txt.length>2)txt=txt.slice(0,-1)+'…';}const width=font.widthOfTextAtSize(txt,fs);let px=X(x);if(align==='center')px-=width/2;else if(align==='right')px-=width;page.drawText(txt,{x:px,y:H-Y(top)-fs*.72,size:fs,font,color:ink});}
  function line(x1,y1,x2,y2,width){page.drawLine({start:{x:X(x1),y:H-Y(y1)},end:{x:X(x2),y:H-Y(y2)},thickness:(width||.58)*zoom,color:ink});}
@@ -289,7 +298,11 @@ async function feedbackPdf(d,students){
  for(let i=0;i<slots;i++){const st=students[i],rowTop=140.73+i*rowH,centerTop=145.16+i*rowH;if(st){drawTextTop(String(i+1),centers[0],rowTop,14,normal,'center',xs[1]-xs[0]-4);drawTextTop(normClass(st.cls),xs[1]+.65,rowTop,14,normal,'left',xs[2]-xs[1]-2);drawTextTop(partsFor[i][0],xs[2]+.65,rowTop,14,normal,'left',xs[3]-xs[2]-2);drawTextTop(partsFor[i][1],xs[3]+.65,rowTop,14,normal,'left',xs[4]-xs[3]-2);}for(let j=0;j<3;j++)face(iconCenters[j],centerTop,4.0,soft[j],['happy','neutral','sad'][j]);}
  const footerTop=309.824+(extra*rowH),nameTop=320.826+(extra*rowH);
  drawTextTop('sachlich richtig:',51.14,footerTop,11,normal,'left',null);
- drawTextTop('Unterschrift: ____________________',135.173,footerTop,11,normal,'left',null);
+ if(signature){
+  drawTextTop('Unterschrift:',135.173,footerTop,11,normal,'left',null);
+  const sigScale=Math.min(82*zoom/signature.width,11*zoom/signature.height,1);
+  page.drawImage(signature,{x:X(184.173),y:H-Y(footerTop+8.1),width:signature.width*sigScale,height:signature.height*sigScale});
+ }else drawTextTop('Unterschrift: ____________________',135.173,footerTop,11,normal,'left',null);
  if(adviser)drawTextTop(adviser,135.173,nameTop,11,italic,'left',450);
  return pdf.save();
 }

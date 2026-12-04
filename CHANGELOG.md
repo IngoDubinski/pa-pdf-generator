@@ -1,3 +1,9 @@
+## Antrag BE v0.1.10 · 04.12.2026
+
+- Teilnehmerlisten-Vorlage mit dem neuesten Excel-Anhang synchronisiert; neue Spalten, Unterschriftenbereich und Drucklayout bleiben erhalten.
+- Praxisberatername ausschließlich aus dem persönlichen Profil, kursiv; ohne Namensangabe bleibt die Zeile leer.
+- PDF-Export an das Excel-Querformat angepasst; vorhandene Profilunterschrift kann im vorgesehenen Unterschriftenfeld erscheinen.
+
 ## v1.6.12 (16.11.2026)
 
 - Antrag BE v0.1.5: Auswahl- und EV-Zähler über der Klassen-/Schülerauswahl.
