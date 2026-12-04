@@ -1,3 +1,9 @@
+## Antrag BE v0.1.9 · 04.12.2026
+
+- Neue Teilnehmerlisten-Vorlage mit überarbeiteter Spaltenstruktur und Unterschriftenbereich übernommen.
+- Praxisberatername ausschließlich aus dem persönlichen Profil, kursiv; ohne Namensangabe bleibt die Zeile leer.
+- PDF-Export an das Excel-Querformat angepasst; vorhandene Profilunterschrift erscheint bei Aktivierung im vorgesehenen Feld.
+
 ## Antrag BE v0.1.10 · 04.12.2026
 
 - Teilnehmerlisten-Vorlage mit dem neuesten Excel-Anhang synchronisiert; neue Spalten, Unterschriftenbereich und Drucklayout bleiben erhalten.
