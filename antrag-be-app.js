@@ -305,13 +305,17 @@ async function feedbackPdf(d,students){
    catch(error){console.warn('Unterschriftsbild konnte nicht in die TN-PDF eingebettet werden:',error);}}
  }
  const page=pdf.addPage([W,H]);
- function drawTextTop(value,x,top,size,font,align,maxWidth){
-  let txt=clean(value);if(!txt)return;
-  const fs=size*baseZoom*zoom,limit=maxWidth?maxWidth*zoom:null;
-  if(limit){while(txt.length>1&&font.widthOfTextAtSize(txt,fs)>limit)txt=txt.slice(0,-1);if(txt!==clean(value)&&txt.length>2)txt=txt.slice(0,-1)+'...';}
-  const width=font.widthOfTextAtSize(txt,fs);let px=X(x);
-  if(align==='center')px-=width/2;else if(align==='right')px-=width;
-  page.drawText(txt,{x:px,y:H-Y(top)-fs*.72,size:fs,font,color:ink});
+ function drawTextTop(value,x,top,size,font,align,maxWidth,scaleX=1){
+  const txt=clean(value);if(!txt)return;
+  const fs=size*baseZoom*zoom,limit=maxWidth?maxWidth*zoom:null,naturalWidth=font.widthOfTextAtSize(txt,fs);
+  const sx=Math.min(scaleX,limit?limit/naturalWidth:1),width=naturalWidth*sx;
+  let px=X(x);if(align==='center')px-=width/2;else if(align==='right')px-=width;
+  const py=H-Y(top)-fs*.72;
+  if(sx<.999){
+   page.pushOperators(P.pushGraphicsState(),P.concatTransformationMatrix(sx,0,0,1,(1-sx)*px,0));
+   page.drawText(txt,{x:px,y:py,size:fs,font,color:ink});
+   page.pushOperators(P.popGraphicsState());
+  }else page.drawText(txt,{x:px,y:py,size:fs,font,color:ink});
  }
  function line(x1,y1,x2,y2,width){page.drawLine({start:{x:X(x1),y:H-Y(y1)},end:{x:X(x2),y:H-Y(y2)},thickness:(width||.58)*zoom,color:ink});}
  function face(cx,topCenter,r,color,kind){
@@ -329,39 +333,39 @@ async function feedbackPdf(d,students){
  fill(xs[0],xs[6]);fill(xs[9],xs[10]);
  for(const x of xs.slice(1,10))line(x,116.578,x,tableBottom,.58);
  for(let i=0;i<=slots;i++)line(left,headerBottom+i*rowH,right,headerBottom+i*rowH,.58);
- drawTextTop('Berufsfelderkundung - Teilnehmerliste',51.14,53.23,20,bold,'left',null);
+ drawTextTop('Berufsfelderkundung - Teilnehmerliste',51.14,58.03,18,bold,'left',null,.97);
  const labelX=51.14,valueX=135.173,detailTop=[72.59,83.55,94.50,105.46];
- drawTextTop('Schule:',labelX,detailTop[0],11,normal,'left',null);
- drawTextTop('82. Oberschule "Am Flughafen" Dresden',valueX,detailTop[0],11,normal,'left',null);
- drawTextTop('Berufsfeld/Beruf:',labelX,detailTop[1],11,normal,'left',null);
- drawTextTop([d.field,d.jobs].filter(Boolean).join(' · '),valueX,detailTop[1],11,bold,'left',650);
- drawTextTop('Datum:',labelX,detailTop[2],11,normal,'left',null);
- drawTextTop(dateText,valueX,detailTop[2],11,bold,'left',null);
- drawTextTop('Firma/Institution:',labelX,detailTop[3],11,normal,'left',null);
- drawTextTop(d.company||'',valueX,detailTop[3],11,bold,'left',650);
- const centers=xs.slice(0,10).map((x,i)=>(x+xs[i+1])/2),headY=121.70;
- drawTextTop('lfd. Nr.',centers[0],headY,14,bold,'center',xs[1]-xs[0]-5);
- drawTextTop('Klasse',centers[1],headY,14,bold,'center',xs[2]-xs[1]-5);
- drawTextTop('Vorname',centers[2],headY,14,bold,'center',xs[3]-xs[2]-5);
- drawTextTop('Nachname',centers[3],headY,14,bold,'center',xs[4]-xs[3]-5);
- drawTextTop('Anwesenheit',centers[4],headY,14,bold,'center',xs[5]-xs[4]-5);
- drawTextTop('Unterschrift',centers[5],headY,14,bold,'center',xs[6]-xs[5]-5);
- drawTextTop('Dieser Beruf hat mir besonders gefallen',centers[9],headY,14,bold,'center',xs[10]-xs[9]-8);
+ drawTextTop('Schule:',labelX,detailTop[0],11,normal,'left',null,.98);
+ drawTextTop('82. Oberschule "Am Flughafen" Dresden',valueX,detailTop[0],11,normal,'left',null,.92);
+ drawTextTop('Berufsfeld/Beruf:',labelX,detailTop[1],11,normal,'left',null,.96);
+ drawTextTop([d.field,d.jobs].filter(Boolean).join(' · '),valueX,detailTop[1],11,bold,'left',650,.90);
+ drawTextTop('Datum:',labelX,detailTop[2],11,normal,'left',null,.98);
+ drawTextTop(dateText,valueX,detailTop[2],11,bold,'left',null,.90);
+ drawTextTop('Firma/Institution:',labelX,detailTop[3],11,normal,'left',null,.96);
+ drawTextTop(d.company||'',valueX,detailTop[3],11,bold,'left',650,.90);
+ const centers=xs.slice(0,10).map((x,i)=>(x+xs[i+1])/2),headY=124.20;
+ drawTextTop('lfd. Nr.',centers[0],headY,13.5,bold,'center',xs[1]-xs[0]-5,.907);
+ drawTextTop('Klasse',centers[1],headY,13.5,bold,'center',xs[2]-xs[1]-5,.833);
+ drawTextTop('Vorname',centers[2],headY,13.5,bold,'center',xs[3]-xs[2]-5,.918);
+ drawTextTop('Nachname',centers[3],headY,13.5,bold,'center',xs[4]-xs[3]-5,.914);
+ drawTextTop('Anwesenheit',centers[4],headY,13.5,bold,'center',xs[5]-xs[4]-5,.916);
+ drawTextTop('Unterschrift',centers[5],headY,13.5,bold,'center',xs[6]-xs[5]-5,.907);
+ drawTextTop('Dieser Beruf hat mir besonders gefallen',centers[9],headY,13.5,bold,'center',xs[10]-xs[9]-2,.90);
  const strong=[P.rgb(0,.502,0),P.rgb(0,0,1),P.rgb(1,0,0)],soft=[P.rgb(.773,.878,.706),P.rgb(.741,.843,.933),P.rgb(1,.486,.502)],iconCenters=[centers[6],centers[7],centers[8]];
- for(let i=0;i<3;i++)face(iconCenters[i],125.42,4.2,strong[i],['happy','neutral','sad'][i]);
+ for(let i=0;i<3;i++)face(iconCenters[i],126.2,4.5,strong[i],['happy','neutral','sad'][i]);
  for(let i=0;i<slots;i++){
-  const st=students[i],rowTop=140.73+i*rowH,centerTop=145.16+i*rowH;
-  if(st){const parts=nameParts(st);drawTextTop(String(i+1),centers[0],rowTop,14,normal,'center',xs[1]-xs[0]-4);drawTextTop(normClass(st.cls),xs[1]+.65,rowTop,14,normal,'left',xs[2]-xs[1]-2);drawTextTop(parts[0],xs[2]+.65,rowTop,14,normal,'left',xs[3]-xs[2]-2);drawTextTop(parts[1],xs[3]+.65,rowTop,14,normal,'left',xs[4]-xs[3]-2);}
-  for(let j=0;j<3;j++)face(iconCenters[j],centerTop,4.0,soft[j],['happy','neutral','sad'][j]);
+  const st=students[i],rowTop=142.23+i*rowH,centerTop=146.66+i*rowH;
+  if(st){const parts=nameParts(st);drawTextTop(String(i+1),centers[0],rowTop,14,normal,'center',xs[1]-xs[0]-4,.92);drawTextTop(normClass(st.cls),xs[1]+.65,rowTop,14,normal,'left',xs[2]-xs[1]-2,.92);drawTextTop(parts[0],xs[2]+.65,rowTop,14,normal,'left',xs[3]-xs[2]-2,.92);drawTextTop(parts[1],xs[3]+.65,rowTop,14,normal,'left',xs[4]-xs[3]-2,.92);}
+  for(let j=0;j<3;j++)face(iconCenters[j],centerTop,4.35,soft[j],['happy','neutral','sad'][j]);
  }
- const footerTop=309.824+(extra*rowH),nameTop=320.826+(extra*rowH);
- drawTextTop('sachlich richtig:',51.14,footerTop,11,normal,'left',null);
+ const footerTop=314.024+(extra*rowH),nameTop=325.026+(extra*rowH);
+ drawTextTop('sachlich richtig:',51.14,footerTop,11,normal,'left',null,.916);
  if(signature){
-  drawTextTop('Unterschrift:',135.173,footerTop,11,normal,'left',null);
+  drawTextTop('Unterschrift:',135.173,footerTop,11,normal,'left',null,.916);
   const sigScale=Math.min(82*zoom/signature.width,11*zoom/signature.height,1);
   page.drawImage(signature,{x:X(184.173),y:H-Y(footerTop+8.1),width:signature.width*sigScale,height:signature.height*sigScale});
- }else drawTextTop('Unterschrift: ____________________',135.173,footerTop,11,normal,'left',null);
- if(adviser)drawTextTop(adviser,135.173,nameTop,11,italic,'left',450);
+ }else drawTextTop('Unterschrift: ____________________',135.173,footerTop,11,normal,'left',null,.916);
+ if(adviser)drawTextTop(adviser,135.173,nameTop,11,italic,'left',450,.92);
  return pdf.save();
 }
 
