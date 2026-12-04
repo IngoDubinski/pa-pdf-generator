@@ -218,126 +218,81 @@ function pdfLines(text,size,font,width){const parts=String(text||'').split(/\n/)
 async function printPDF(documents){const pdf=await P.PDFDocument.create(),regular=await pdf.embedFont(P.StandardFonts.Helvetica),bold=await pdf.embedFont(P.StandardFonts.HelveticaBold),W=595,H=842;
  for(const d of documents){let page=pdf.addPage([W,H]),y=790;const push=(text,opts={})=>{const size=opts.size||10,font=opts.bold?bold:regular,margin=45;for(const line of pdfLines(text,size,font,W-margin*2)){if(y<60){page=pdf.addPage([W,H]);y=790;}page.drawText(line.slice(0,260),{x:margin,y,size,font,color:P.rgb(.13,.18,.27)});y-=size+5;}y-=opts.gap??8;};push(d.title,{size:17,bold:true,gap:20});for(const line of d.lines)push(line);if(d.rows?.length){y-=8;for(const r of d.rows){push(r.join('  |  '),{size:9,gap:3});}}}
  return pdf.save();}
-// XLSX: Originalvorlage bearbeiten, alle Formatierungen, Druck- und Tabellen-Einstellungen erhalten.
+// XLSX: Neue Originalvorlage bearbeiten; Formatierungen und Druckeinstellungen bleiben erhalten.
 function nameParts(value){if(value&&typeof value==='object'){const first=String(value.firstName||'').trim(),last=String(value.lastName||'').trim();if(first||last)return [first,last];value=value.name;}const words=String(value||'').trim().split(/\s+/).filter(Boolean);return words.length<2?[words[0]||'','']:[words.slice(0,-1).join(' '),words.at(-1)];}
 async function feedbackXlsx(d,students){
- const r=await fetch('Vorlagen/BE/TN_Liste_Feedback_Original.xlsx');if(!r.ok)throw Error('Originalvorlage Feedback fehlt.');
+ const r=await fetch('Vorlagen/BE/TN_Liste_Feedback_Original.xlsx');if(!r.ok)throw Error('Neue Originalvorlage Feedback fehlt.');
  const z=await Z.loadAsync(await r.arrayBuffer()),ns='http://schemas.openxmlformats.org/spreadsheetml/2006/main';
  const path='xl/worksheets/sheet1.xml',doc=new DOMParser().parseFromString(await z.file(path).async('string'),'application/xml');
  if(doc.querySelector('parsererror'))throw Error('Ungültige Excel-Vorlage.');
  const ss=doc.getElementsByTagNameNS(ns,'sheetData')[0],rows=[...ss.childNodes].filter(x=>x.localName==='row');
- const src=rows.find(x=>x.getAttribute('r')==='8');if(!src)throw Error('Vorlage: Musterzeile fehlt.');
+ const src=rows.find(x=>x.getAttribute('r')==='7');if(!src)throw Error('Vorlage: erste Teilnehmerzeile fehlt.');
  const colCell=(row,col)=>[...row.childNodes].find(c=>c.localName==='c'&&c.getAttribute('r')?.replace(/\d+/g,'')===col);
- function put(row,col,v){let cell=colCell(row,col);if(!cell){cell=doc.createElementNS(ns,'c');cell.setAttribute('r',col+row.getAttribute('r'));row.append(cell);}cell.removeAttribute('t');for(const n of [...cell.childNodes])if(n.localName==='v'||n.localName==='is'||n.localName==='f')cell.removeChild(n);
- if(v===''||v===null||v===undefined)return;
- if(typeof v==='number'){const node=doc.createElementNS(ns,'v');node.textContent=String(v);cell.append(node);}else{cell.setAttribute('t','inlineStr');const isl=doc.createElementNS(ns,'is'),t=doc.createElementNS(ns,'t');t.textContent=String(v);isl.append(t);cell.append(isl);}}
- // Veranstaltungsstammdaten im originalen Kopf.
- const top=Object.fromEntries(rows.map(r=>[+r.getAttribute('r'),r]));
+ function clearCell(cell){cell.removeAttribute('t');for(const n of [...cell.childNodes])if(['v','is','f'].includes(n.localName))cell.removeChild(n);}
+ function put(row,col,v){if(!row)return;let cell=colCell(row,col);if(!cell){cell=doc.createElementNS(ns,'c');cell.setAttribute('r',col+row.getAttribute('r'));row.append(cell);}clearCell(cell);if(v===''||v===null||v===undefined)return;if(typeof v==='number'){const node=doc.createElementNS(ns,'v');node.textContent=String(v);cell.append(node);}else{cell.setAttribute('t','inlineStr');const isl=doc.createElementNS(ns,'is'),t=doc.createElementNS(ns,'t');t.textContent=String(v);isl.append(t);cell.append(isl);}}
+ function putItalic(row,col,value){if(!row)return;let cell=colCell(row,col);if(!cell){cell=doc.createElementNS(ns,'c');cell.setAttribute('r',col+row.getAttribute('r'));row.append(cell);}clearCell(cell);const name=String(value||'').trim();if(!name)return;cell.setAttribute('t','inlineStr');const is=doc.createElementNS(ns,'is'),run=doc.createElementNS(ns,'r'),rp=doc.createElementNS(ns,'rPr');for(const [tag,attrs] of [['i',{}],['sz',{val:'11'}],['color',{theme:'1'}],['rFont',{val:'Calibri'}],['family',{val:'2'}],['scheme',{val:'minor'}]]){const el=doc.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);rp.append(el);}const t=doc.createElementNS(ns,'t');t.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve');t.textContent=name;run.append(rp,t);is.append(run);cell.append(is);}
+ const top=Object.fromEntries(rows.map(row=>[+row.getAttribute('r'),row]));
  put(top[3],'C',[d.field,d.jobs].filter(Boolean).join(' · '));
- const date=new Date(d.date+'T12:00:00Z');const serial=Math.floor((date.getTime()-Date.UTC(1899,11,30))/86400000);
- put(top[4],'C',serial);put(top[5],'C',d.company);
- // Mindestens die acht Vorlagenzeilen erhalten; danach lückenlos erweitern.
+ if(/^\d{4}-\d\d-\d\d$/.test(d.date||'')){const date=new Date(d.date+'T12:00:00Z'),serial=Math.floor((date.getTime()-Date.UTC(1899,11,30))/86400000);put(top[4],'C',serial);}else put(top[4],'C','');
+ put(top[5],'C',d.company||'');
  const count=Math.max(8,students.length),delta=count-8;
- // Wichtig: Zuerst alle Folgezeilen verschieben, erst dann neue Teilnehmerzeilen einfügen.
- // Sonst findet insertBefore bereits eingefügte Zeilen (>=15) und kehrt deren Reihenfolge um.
- const tail=rows.filter(r=>+r.getAttribute('r')>=15);
+ const tail=rows.filter(row=>+row.getAttribute('r')>=15);
  for(const row of tail){const n=+row.getAttribute('r')+delta;row.setAttribute('r',String(n));for(const c of [...row.childNodes])if(c.localName==='c')c.setAttribute('r',c.getAttribute('r').replace(/\d+$/,n));}
- for(const row of rows.filter(r=>{const n=+r.getAttribute('r');return n>=7&&n<=14;}))ss.removeChild(row);
+ for(const row of rows.filter(row=>{const n=+row.getAttribute('r');return n>=7&&n<=14;}))ss.removeChild(row);
  const anchor=tail[0]||null;
- for(let i=0;i<count;i++){
-   const no=7+i,row=src.cloneNode(true);row.setAttribute('r',String(no));
-   for(const c of [...row.childNodes])if(c.localName==='c')c.setAttribute('r',c.getAttribute('r').replace(/\d+$/,no));
-   const st=students[i],parts=st?nameParts(st):['',''];
-   for(const [col,value] of [['A',st?i+1:''],['B',st?normClass(st.cls):''],['C',parts[0]],['D',parts[1]],['E',''],['F',''],['G','J'],['H','K'],['I','L'],['J','']])put(row,col,value);
-   ss.insertBefore(row,anchor);
- }
- // Praxisberater aus dem lokalen Profil statt eines fest eingetragenen Namens.
- // Unterhalb der Teilnehmer-Tabelle bleibt Raum zum Unterzeichnen.
- const profile=window.PAProfile?.get?.();
- const adviser=(profile?.name||d.leaderFullName||d.leader||'').trim();
- const footerRow=rows.find(row=>+row.getAttribute('r')===15+delta);
- if(footerRow){
-  // Nur ein vorhandenes Namensfeld in der ersten Footer-Zeile ersetzen.
-  const candidates=[...footerRow.childNodes].filter(el=>el.localName==='c');
-  let target=candidates.find(el=>/Hallbauer|Dubinski/i.test(el.textContent||''));
-  if(!target)target=colCell(footerRow,'C');
-  if(target){
-   const letter=target.getAttribute('r').replace(/\d+/g,'');
-   put(footerRow,letter,adviser||'Praxisberater');
-  }
-  put(footerRow,'H','Unterschrift: ____________________');
- }
- const dim=doc.getElementsByTagNameNS(ns,'dimension')[0];if(dim)dim.setAttribute('ref',`A1:J${16+delta}`);
- const sort=doc.getElementsByTagNameNS(ns,'sortState')[0];if(sort){sort.setAttribute('ref',`B7:D${6+count}`);for(const condition of [...sort.childNodes])if(condition.localName==='sortCondition'){const s=condition.getAttribute('ref');if(s)condition.setAttribute('ref',s.replace(/\d+$/,6+count));}}
+ for(let i=0;i<count;i++){const no=7+i,row=src.cloneNode(true);row.setAttribute('r',String(no));for(const c of [...row.childNodes])if(c.localName==='c')c.setAttribute('r',c.getAttribute('r').replace(/\d+$/,no));const st=students[i],parts=st?nameParts(st):['',''];for(const [col,value] of [['A',st?i+1:''],['B',st?normClass(st.cls):''],['C',parts[0]],['D',parts[1]],['E',''],['F',''],['G','J'],['H','K'],['I','L'],['J','']])put(row,col,value);ss.insertBefore(row,anchor);}
+ const profile=window.PAProfile?.get?.(),adviser=String(profile?.name||d.leaderFullName||d.leader||'').trim();
+ const adviserRow=rows.find(row=>+row.getAttribute('r')===18+delta);
+ putItalic(adviserRow,'C',adviser);
+ const dim=doc.getElementsByTagNameNS(ns,'dimension')[0];if(dim)dim.setAttribute('ref','A1:J'+(18+delta));
+ const sort=doc.getElementsByTagNameNS(ns,'sortState')[0];if(sort){sort.setAttribute('ref','B7:D'+(6+count));for(const condition of [...sort.childNodes])if(condition.localName==='sortCondition'){const ref=condition.getAttribute('ref');if(ref)condition.setAttribute('ref',ref.replace(/\d+$/,6+count));}}
  z.file(path,new XMLSerializer().serializeToString(doc));
- const tp='xl/tables/table1.xml';if(z.file(tp)){const td=new DOMParser().parseFromString(await z.file(tp).async('string'),'application/xml');const table=td.documentElement;table.setAttribute('ref',`A6:J${6+count}`);const af=[...table.childNodes].find(e=>e.localName==='autoFilter');if(af)af.setAttribute('ref',`A6:J${6+count}`);z.file(tp,new XMLSerializer().serializeToString(td));}
+ const tp='xl/tables/table1.xml';if(z.file(tp)){const td=new DOMParser().parseFromString(await z.file(tp).async('string'),'application/xml'),table=td.documentElement;table.setAttribute('ref','A6:J'+(6+count));const af=[...table.childNodes].find(el=>el.localName==='autoFilter');if(af)af.setAttribute('ref','A6:J'+(6+count));z.file(tp,new XMLSerializer().serializeToString(td));}
  return z.generateAsync({type:'uint8array'});
 }
-
 async function feedbackPdf(d,students){
- // Druckfertige, eigenständige A4-Querformat-Liste; keine Änderung an der Excel-Vorlage.
- const pdf=await P.PDFDocument.create();
- const normal=await pdf.embedFont(P.StandardFonts.Helvetica);
- const bold=await pdf.embedFont(P.StandardFonts.HelveticaBold);
- const W=841.89,H=595.28,margin=35;
- const ink=P.rgb(.10,.17,.25),pale=P.rgb(.93,.95,.98),border=P.rgb(.72,.77,.83);
- const text=(value,size=10)=>String(value??'').replace(/[–—]/g,'-').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/[^\u0020-\u00ff]/g,'');
- const fit=(value,font,size,width)=>{const src=text(value),all=src.split(/\s+/),lines=[''];
-  for(const word of all){const current=lines[lines.length-1],next=current?current+' '+word:word;
-   if(font.widthOfTextAtSize(next,size)>width&&current)lines.push(word);else lines[lines.length-1]=next;}
-  return lines;
- };
- const profile=window.PAProfile?.get?.();
- const adviser=(profile?.name||d.leaderFullName||d.leader||'').trim();
- const sigOn=$('beUseSign')?.checked!==false&&profile?.useSignature!==false&&!!profile?.signature;
- let signature=null;
- if(sigOn){
-  const buf=window.PAProfile?.getSignatureBytes?.();
-  if(buf?.byteLength){
-   try{signature=profile.signature.startsWith('data:image/png;')?await pdf.embedPng(buf):await pdf.embedJpg(buf);}
-   catch(error){console.warn('Unterschriftsbild konnte nicht in die TN-PDF eingebettet werden:',error);}
-  }
- }
- const nPages=Math.max(1,Math.ceil(students.length/18));
- const col=[margin,margin+35,margin+91,margin+215,margin+338,margin+600,W-margin];
- const titles=['Nr.','Klasse','Vorname','Nachname','Feedback / Beobachtungen','EV'];
- function drawText(page,t,x,y,size=9,font=normal,maxWidth=null){
-  const str=text(t,size);if(!str)return;
-  if(maxWidth&&font.widthOfTextAtSize(str,size)>maxWidth){
-   let trimmed=str;
-   while(trimmed.length&&font.widthOfTextAtSize(trimmed+'...',size)>maxWidth)trimmed=trimmed.slice(0,-1);
-   page.drawText(trimmed+'...',{x,y,size,font,color:ink});
-  }else page.drawText(str,{x,y,size,font,color:ink});
- }
- for(let p=0;p<nPages;p++){
-  const page=pdf.addPage([W,H]);
-  drawText(page,'Teilnahmeliste mit Feedback - Betriebserkundung',margin,H-42,17,bold);
-  drawText(page,'Betrieb / Firma: '+d.company,margin,H-68,10,bold,570);
-  drawText(page,'Datum: '+fmt(d.date),W-230,H-68,9,normal,200);
-  drawText(page,'Berufsfeld / Beruf: '+[d.field,d.jobs].filter(Boolean).join(' / '),margin,H-88,9,normal,W-2*margin);
-  const rowH=21,headY=H-112,firstY=headY-27;
-  page.drawRectangle({x:margin,y:headY-23,width:W-2*margin,height:25,color:pale});
-  titles.forEach((t,i)=>drawText(page,t,col[i]+5,headY-15,9,bold,col[i+1]-col[i]-8));
-  for(let c=0;c<col.length;c++)page.drawLine({start:{x:col[c],y:headY+2},end:{x:col[c],y:firstY-18*rowH},thickness:.55,color:border});
-  for(let r=0;r<=18;r++){const y=firstY-r*rowH;page.drawLine({start:{x:margin,y},end:{x:W-margin,y},thickness:.55,color:border});}
-  for(let r=0;r<18;r++){
-   const index=p*18+r,st=students[index];if(!st)continue;
-   const y=firstY-r*rowH-14,parts=nameParts(st);
-   const cell=[index+1,normClass(st.cls),parts[0],parts[1],'',evReceived.has(roster.findIndex(x=>studentKey(x)===studentKey(st)))?'ja':''];
-   cell.forEach((v,i)=>drawText(page,v,col[i]+5,y,8.3,normal,col[i+1]-col[i]-10));
-  }
-  const footerY=firstY-18*rowH-19;
-  drawText(page,'Praxisberater: '+adviser,margin,footerY,10,normal,470);
-  drawText(page,'Unterschrift:',W-265,footerY,9);
-  if(signature){
-   const scale=Math.min(165/signature.width,42/signature.height,1);
-   page.drawImage(signature,{x:W-175,y:footerY-13,width:signature.width*scale,height:signature.height*scale});
-  }else page.drawLine({start:{x:W-176,y:footerY-8},end:{x:W-39,y:footerY-8},thickness:.65,color:border});
-  drawText(page,'Seite '+(p+1)+' / '+nPages,W-100,20,8,normal);
- }
+ // PDF-Ausgabe mit derselben A4-Querformat-Tabelle und derselben automatischen Ein-Seiten-Skalierung wie die Excel-Vorlage.
+ const pdf=await P.PDFDocument.create(),normal=await pdf.embedFont(P.StandardFonts.Helvetica),bold=await pdf.embedFont(P.StandardFonts.HelveticaBold),italic=await pdf.embedFont(P.StandardFonts.HelveticaOblique);
+ const W=841.89,H=595.28,baseZoom=.77,baseLeft=50.35,baseTop=53.23,rowH=19.0548,slots=Math.max(8,students.length),extra=slots-8;
+ const available=H-108,baseContent=331.18-baseTop+extra*rowH,zoom=Math.min(1,Math.floor(77*available/baseContent)/77);
+ const X=x=>baseLeft+(x-baseLeft)*zoom,Y=y=>baseTop+(y-baseTop)*zoom;
+ const ink=P.rgb(0,0,0),grey=P.rgb(.949,.949,.949);
+ const dateText=(()=>{if(!/^\d{4}-\d\d-\d\d$/.test(d.date||''))return '';const [y,m,day]=d.date.split('-');return Number(m)+'/'+Number(day)+'/'+y;})();
+ const profile=window.PAProfile?.get?.(),adviser=String(profile?.name||d.leaderFullName||d.leader||'').trim();
+ const page=pdf.addPage([W,H]);
+ function drawTextTop(value,x,top,size,font,align,maxWidth){const str=String(value??'');if(!str)return;const fs=size*baseZoom*zoom;let txt=str;const limit=maxWidth?maxWidth*zoom:null;if(limit){while(txt.length>1&&font.widthOfTextAtSize(txt,fs)>limit)txt=txt.slice(0,-1);if(txt!==str&&txt.length>2)txt=txt.slice(0,-1)+'…';}const width=font.widthOfTextAtSize(txt,fs);let px=X(x);if(align==='center')px-=width/2;else if(align==='right')px-=width;page.drawText(txt,{x:px,y:H-Y(top)-fs*.72,size:fs,font,color:ink});}
+ function line(x1,y1,x2,y2,width){page.drawLine({start:{x:X(x1),y:H-Y(y1)},end:{x:X(x2),y:H-Y(y2)},thickness:(width||.58)*zoom,color:ink});}
+ function face(cx,topCenter,r,color,kind){const x=X(cx),y=H-Y(topCenter),rad=r*baseZoom*zoom,sw=.65*zoom;page.drawCircle({x,y,size:rad,borderColor:color,borderWidth:sw});page.drawCircle({x:x-rad*.34,y:y+rad*.23,size:rad*.09,color});page.drawCircle({x:x+rad*.34,y:y+rad*.23,size:rad*.09,color});const left={x:x-rad*.43,y:y-rad*.20},mid={x,y:y-rad*(kind==='happy'?.43:kind==='sad'?.02:.20)},right={x:x+rad*.43,y:y-rad*.20};if(kind==='neutral')page.drawLine({start:left,end:right,thickness:sw,color});else{page.drawLine({start:left,end:mid,thickness:sw,color});page.drawLine({start:mid,end:right,thickness:sw,color});}}
+ const xs=[50.354,93.55,134.387,195.633,256.377,330.894,480.909,518.866,556.823,594.780,786.571];
+ const headerTop=116.49,headerBottom=135.633,tableBottom=headerBottom+slots*rowH,left=50.354,right=786.571;
+ const fill=(x1,x2)=>page.drawRectangle({x:X(x1),y:H-Y(headerBottom),width:(x2-x1)*zoom,height:(headerBottom-headerTop)*zoom,color:grey});
+ fill(xs[0],xs[6]);fill(xs[9],xs[10]);
+ for(const x of xs.slice(1,10))line(x,116.578,x,tableBottom,.58);
+ for(let i=0;i<=slots;i++)line(left,headerBottom+i*rowH,right,headerBottom+i*rowH,.58);
+ drawTextTop('Berufsfelderkundung - Teilnehmerliste',51.14,53.23,20,bold,'left',null);
+ const labelX=51.14,valueX=135.173,detailTop=[72.59,83.55,94.50,105.46];
+ drawTextTop('Schule:',labelX,detailTop[0],11,normal,'left',null);drawTextTop('82. Oberschule "Am Flughafen" Dresden',valueX,detailTop[0],11,normal,'left',null);
+ drawTextTop('Berufsfeld/Beruf:',labelX,detailTop[1],11,normal,'left',null);drawTextTop([d.field,d.jobs].filter(Boolean).join(' · '),valueX,detailTop[1],11,normal,'left',650);
+ drawTextTop('Datum:',labelX,detailTop[2],11,normal,'left',null);drawTextTop(dateText,valueX,detailTop[2],11,bold,'left',null);
+ drawTextTop('Firma/Institution:',labelX,detailTop[3],11,normal,'left',null);drawTextTop(d.company||'',valueX,detailTop[3],11,bold,'left',650);
+ const centers=xs.slice(0,10).map((x,i)=>(x+xs[i+1])/2),headY=121.70;
+ drawTextTop('lfd. Nr.',centers[0],headY,14,bold,'center',xs[1]-xs[0]-5);
+ drawTextTop('Klasse',centers[1],headY,14,bold,'center',xs[2]-xs[1]-5);
+ drawTextTop('Vorname',centers[2],headY,14,bold,'center',xs[3]-xs[2]-5);
+ drawTextTop('Nachname',centers[3],headY,14,bold,'center',xs[4]-xs[3]-5);
+ drawTextTop('Anwesenheit',centers[4],headY,14,bold,'center',xs[5]-xs[4]-5);
+ drawTextTop('Unterschrift',centers[5],headY,14,bold,'center',xs[6]-xs[5]-5);
+ drawTextTop('Dieser Beruf hat mir besonders gefallen',centers[9],headY,14,bold,'center',xs[10]-xs[9]-8);
+ const strong=[P.rgb(0,.502,0),P.rgb(0,0,1),P.rgb(1,0,0)],soft=[P.rgb(.773,.878,.706),P.rgb(.741,.843,.933),P.rgb(1,.486,.502)],iconCenters=[centers[6],centers[7],centers[8]];
+ for(let i=0;i<3;i++)face(iconCenters[i],125.42,4.2,strong[i],['happy','neutral','sad'][i]);
+ const partsFor=students.map(nameParts);
+ for(let i=0;i<slots;i++){const st=students[i],rowTop=140.73+i*rowH,centerTop=145.16+i*rowH;if(st){drawTextTop(String(i+1),centers[0],rowTop,14,normal,'center',xs[1]-xs[0]-4);drawTextTop(normClass(st.cls),xs[1]+.65,rowTop,14,normal,'left',xs[2]-xs[1]-2);drawTextTop(partsFor[i][0],xs[2]+.65,rowTop,14,normal,'left',xs[3]-xs[2]-2);drawTextTop(partsFor[i][1],xs[3]+.65,rowTop,14,normal,'left',xs[4]-xs[3]-2);}for(let j=0;j<3;j++)face(iconCenters[j],centerTop,4.0,soft[j],['happy','neutral','sad'][j]);}
+ const footerTop=309.824+(extra*rowH),nameTop=320.826+(extra*rowH);
+ drawTextTop('sachlich richtig:',51.14,footerTop,11,normal,'left',null);
+ drawTextTop('Unterschrift: ____________________',135.173,footerTop,11,normal,'left',null);
+ if(adviser)drawTextTop(adviser,135.173,nameTop,11,italic,'left',450);
  return pdf.save();
 }
-
 const pdfDoc=(title,lines,rows)=>({title,lines,rows});
 async function generate(){if(busy)return;
  const d=data(),students=got(),chosen=new Set([...document.querySelectorAll('[data-doc]:checked')].map(x=>x.dataset.doc));
