@@ -10,7 +10,7 @@ const fmt=x=>{if(!/^\d{4}-\d\d-\d\d$/.test(x||''))return '';const [y,m,d]=x.spli
 const compact=x=>{const bits=String(x||'').split(/[,;\n]/).map(x=>x.trim()).filter(Boolean);return bits;};
 function normClass(x){return String(x||'').trim().replace(/^([0-9]+)([a-z])$/i,(_,n,l)=>n+l.toLowerCase());}
 function getNameParts(name){const a=String(name||'').trim().split(/\s+/).filter(Boolean);return a.length<2?['',a[0]||'']:[a.slice(0,-1).join(' '),a.at(-1)];}
-function compareStudents(a,b){const cs=normClass(a.cls).localeCompare(normClass(b.cls),'de',{numeric:true,sensitivity:'base'});if(cs)return cs;const an=getNameParts(a.name),bn=getNameParts(b.name);return an[1].localeCompare(bn[1],'de',{sensitivity:'base'})||an[0].localeCompare(bn[0],'de',{sensitivity:'base'});}
+function compareStudents(a,b){const cs=normClass(a.cls).localeCompare(normClass(b.cls),'de',{numeric:true,sensitivity:'base'});if(cs)return cs;const an=getNameParts(a),bn=getNameParts(b);return an[1].localeCompare(bn[1],'de',{sensitivity:'base'})||an[0].localeCompare(bn[0],'de',{sensitivity:'base'});}
 function got(){return roster.filter((x,i)=>selected.has(i)).sort(compareStudents).map(x=>({...x,cls:normClass(x.cls)}));}
 const studentKey=st=>normClass(st.cls)+'|'+st.name.trim().toLocaleLowerCase('de');
 function selectedStatus(){const n=selected.size,c=+val('capacity');$('selection').textContent=`${n} Schüler ausgewählt${c?' · '+Math.max(0,c-n)+' von '+c+' Plätzen frei':''}${c&&n>c?' · ACHTUNG: Kapazität überschritten':''}`;
@@ -23,6 +23,70 @@ function applySaved(){if(!pendingSaved||!roster.length)return;
  $('status').textContent=`Veranstaltung geladen: ${selected.size} zugeordnete Teilnehmer, ${evReceived.size} EV-Häkchen. Bitte Schülerliste prüfen.`;
  pendingSaved=null;
 }
+
+async function parseFormsExcel(file){
+ const zip=await Z.loadAsync(file);
+ const read=async path=>{const part=zip.file(path);if(!part)throw Error('Excel-Dateiteil fehlt: '+path);return new DOMParser().parseFromString(await part.async('string'),'application/xml');};
+ const wb=await read('xl/workbook.xml'),rels=await read('xl/_rels/workbook.xml.rels');
+ const paths={};
+ for(const rel of [...rels.getElementsByTagNameNS('*','Relationship')]){
+  let target=rel.getAttribute('Target')||'';
+  target=target.replace(/^\/+/, '');
+  if(!target.startsWith('xl/'))target='xl/'+target;
+  target=target.replace(/\/[^/]+\/\.\.\//g,'/');
+  paths[rel.getAttribute('Id')]=target;
+ }
+ const sheets=[...wb.getElementsByTagNameNS('*','sheet')];
+ if(!sheets.length)throw Error('Die Excel-Datei enthält kein Tabellenblatt.');
+ const sheet=sheets[0],rid=sheet.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id')||sheet.getAttribute('r:id');
+ const sheetPath=paths[rid];
+ if(!sheetPath)throw Error('Das erste Tabellenblatt konnte nicht gefunden werden.');
+ let shared=[];
+ if(zip.file('xl/sharedStrings.xml')){
+  const doc=await read('xl/sharedStrings.xml');
+  shared=[...doc.getElementsByTagNameNS('*','si')].map(si=>[...si.getElementsByTagNameNS('*','t')].map(t=>t.textContent||'').join(''));
+ }
+ const doc=await read(sheetPath);
+ if(doc.querySelector('parsererror'))throw Error('Das Tabellenblatt ist nicht lesbar.');
+ const rows=[...doc.getElementsByTagNameNS('*','sheetData')].flatMap(x=>[...x.getElementsByTagNameNS('*','row')]);
+ if(rows.length<2)throw Error('Die Forms-Liste enthält keine Anmeldedaten.');
+ const colNo=ref=>{let n=0;for(const ch of (String(ref).match(/^[A-Z]+/i)||[''])[0].toUpperCase())n=n*26+ch.charCodeAt(0)-64;return n-1;};
+ const parsed=rows.map(row=>{
+  const cells={};
+  for(const cell of [...row.getElementsByTagNameNS('*','c')]){
+   const i=colNo(cell.getAttribute('r'));if(i<0)continue;
+   const type=cell.getAttribute('t');let value=cell.getElementsByTagNameNS('*','v')[0]?.textContent||'';
+   if(type==='s')value=shared[Number(value)]??'';
+   else if(type==='inlineStr')value=[...cell.getElementsByTagNameNS('*','t')].map(t=>t.textContent||'').join('');
+   cells[i]=String(value).trim();
+  }
+  return {line:Number(row.getAttribute('r'))||0,cells};
+ });
+ const headerKey=value=>String(value||'').toLocaleLowerCase('de').replace(/[^a-zäöüß]/g,'');
+ const headers={};
+ for(const [i,value] of Object.entries(parsed[0].cells))headers[headerKey(value)]=Number(i);
+ const find=(...names)=>{for(const name of names){const i=headers[headerKey(name)];if(i!==undefined)return i;}return -1;};
+ const firstCol=find('Vorname'),lastCol=find('Nachname'),classCol=find('Klasse'),fullCol=find('Name');
+ if(classCol<0)throw Error('Die Spalte „Klasse“ fehlt.');
+ if((firstCol<0||lastCol<0)&&fullCol<0)throw Error('Es fehlen „Vorname“ und „Nachname“ (alternativ „Name“).');
+ const get=(row,index)=>index<0?'':String(row.cells[index]??'').trim();
+ const students=[],seen=new Set();let duplicates=0,incomplete=0,empty=0;
+ for(const row of parsed.slice(1)){
+  let first=get(row,firstCol),last=get(row,lastCol),full=get(row,fullCol),klass=normClass(get(row,classCol));
+  if(!first&&!last&&!full&&!klass){empty++;continue;}
+  if((!first||!last)&&full){
+   const parts=getNameParts(full);if(!first)first=parts[0];if(!last)last=parts[1];
+  }
+  if(!first||!last||!klass){incomplete++;continue;}
+  const name=first+' '+last,key=[klass,first,last].map(x=>String(x).trim().toLocaleLowerCase('de')).join('|');
+  if(seen.has(key)){duplicates++;continue;}
+  seen.add(key);
+  students.push({cls:klass,name,firstName:first,lastName:last,origin:'Microsoft Forms'});
+ }
+ if(!students.length)throw Error('Keine vollständigen Anmeldungen gefunden. Bitte die Spalten Vorname, Nachname und Klasse prüfen.');
+ return {students,duplicates,incomplete,empty};
+}
+
 function render(){const filter=val('classFilter'),q=val('search').toLowerCase(),target=$('students');target.replaceChildren();let visible=0;
  const head=document.createElement('div');head.style.cssText='display:grid;grid-template-columns:minmax(150px,1fr) 95px;gap:12px;padding:7px 6px;font-weight:700';head.innerHTML='<span>Teilnahme</span><span>EV erhalten</span>';target.append(head);
  roster.forEach((st,i)=>{if(filter&&st.cls!==filter||q&&!st.name.toLowerCase().includes(q))return;visible++;
@@ -31,6 +95,26 @@ function render(){const filter=val('classFilter'),q=val('search').toLowerCase(),
  const ev=document.createElement('input');ev.type='checkbox';ev.title='Unterschriebene Einverständniserklärung liegt vor';ev.setAttribute('aria-label','Einverständniserklärung erhalten: '+st.name);ev.checked=evReceived.has(i);ev.onchange=()=>{ev.checked?evReceived.add(i):evReceived.delete(i);selectedStatus();};
  label.append(first,ev);target.append(label);});if(!visible)target.textContent='Keine passenden Schüler.';selectedStatus();}
 $('excel').addEventListener('change',async()=>{const file=$('excel').files[0];if(!file)return;try{const r=await EPCore.excel(file);roster=r.students.map(x=>({...x,cls:normClass(x.cls)})).sort(compareStudents);selected.clear();evReceived.clear();applySaved();const classes=[...new Set(roster.map(x=>x.cls))].sort();$('classFilter').replaceChildren(new Option('Alle Klassen',''),...classes.map(x=>new Option(x,x)));$('excelStatus').textContent=`${roster.length} Schüler aus ${classes.length} Klassen. `+(r.warnings.length?r.warnings.slice(0,3).join(' · '):'');render();}catch(e){roster=[];selected.clear();evReceived.clear();render();$('excelStatus').textContent='Importfehler: '+e.message;}});
+$('formsExcel').addEventListener('change',async()=>{
+ const file=$('formsExcel').files[0];if(!file)return;
+ if(roster.length&&!confirm('Die bisher eingelesene Schülerliste wird durch die Excel-Forms-Anmeldungen ersetzt. Fortfahren?')){$('formsExcel').value='';return;}
+ $('formsStatus').textContent='Excel-Forms-Liste wird lokal eingelesen …';
+ try{
+  const result=await parseFormsExcel(file);
+  roster=result.students.sort(compareStudents);selected.clear();evReceived.clear();pendingSaved=null;
+  roster.forEach((student,index)=>selected.add(index));
+  const classes=[...new Set(roster.map(x=>x.cls))].sort((a,b)=>a.localeCompare(b,'de',{numeric:true}));
+  $('classFilter').replaceChildren(new Option('Alle Klassen',''),...classes.map(x=>new Option(x,x)));
+  $('search').value='';
+  render();
+  const summary=classes.map(cls=>cls+': '+roster.filter(x=>x.cls===cls).length).join(' · ');
+  $('formsStatus').textContent=roster.length+' Anmeldungen übernommen aus '+classes.length+' Klassen ('+summary+'). Alle '+roster.length+' Schüler sind ausgewählt.'+
+   (result.duplicates?' '+result.duplicates+' doppelte Anmeldung(en) wurden übersprungen.':'')+
+   (result.incomplete?' '+result.incomplete+' unvollständige Zeile(n) wurden übersprungen.':'');
+  $('excelStatus').textContent='Forms-Import: '+roster.length+' Teilnehmende aus '+classes.length+' Klassen. Alle Anmeldungen ausgewählt.';
+  $('status').textContent='Forms-Import abgeschlossen: '+roster.length+' Teilnehmende. Bitte Veranstaltung und Auswahl prüfen.';
+ }catch(e){$('formsStatus').textContent='Importfehler: '+e.message;}
+});
 $('classFilter').onchange=render;$('search').oninput=render;
 for(const [id,on] of [['all',true],['none',false]])$(id).onclick=()=>{const f=val('classFilter'),q=val('search').toLowerCase();roster.forEach((s,i)=>{if((!f||s.cls===f)&&(!q||s.name.toLowerCase().includes(q)))on?selected.add(i):selected.delete(i);});render();};
 function download(content,name,type='application/octet-stream'){const u=URL.createObjectURL(new Blob([content],{type}));const a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);}
@@ -126,7 +210,7 @@ function appendixDoc(d,students){
   'Rückkehr / Entlassung: '+(d.returnPlace||'')+' '+(d.returnTime||'')+' Uhr',
   'Verantwortlich: '+(d.leaderFullName||d.leader||''),
   'Teilnehmende Schülerinnen und Schüler: '+students.length
- ],[[['Nr.','Klasse','Vorname','Nachname'],...students.map((s,i)=>[String(i+1),normClass(s.cls),...nameParts(s.name)])]]);
+ ],[[['Nr.','Klasse','Vorname','Nachname'],...students.map((s,i)=>[String(i+1),normClass(s.cls),...nameParts(s)])]]);
 }
 
 const full=d=>`${fmt(d.date)}, ${d.from}–${d.to} Uhr`;
@@ -163,7 +247,7 @@ async function feedbackXlsx(d,students){
  for(let i=0;i<count;i++){
    const no=7+i,row=src.cloneNode(true);row.setAttribute('r',String(no));
    for(const c of [...row.childNodes])if(c.localName==='c')c.setAttribute('r',c.getAttribute('r').replace(/\d+$/,no));
-   const st=students[i],parts=st?nameParts(st.name):['',''];
+   const st=students[i],parts=st?nameParts(st):['',''];
    for(const [col,value] of [['A',st?i+1:''],['B',st?normClass(st.cls):''],['C',parts[0]],['D',parts[1]],['E',''],['F',''],['G','J'],['H','K'],['I','L'],['J','']])put(row,col,value);
    ss.insertBefore(row,anchor);
  }
@@ -238,7 +322,7 @@ async function feedbackPdf(d,students){
   for(let r=0;r<=18;r++){const y=firstY-r*rowH;page.drawLine({start:{x:margin,y},end:{x:W-margin,y},thickness:.55,color:border});}
   for(let r=0;r<18;r++){
    const index=p*18+r,st=students[index];if(!st)continue;
-   const y=firstY-r*rowH-14,parts=nameParts(st.name);
+   const y=firstY-r*rowH-14,parts=nameParts(st);
    const cell=[index+1,normClass(st.cls),parts[0],parts[1],'',evReceived.has(roster.findIndex(x=>studentKey(x)===studentKey(st)))?'ja':''];
    cell.forEach((v,i)=>drawText(page,v,col[i]+5,y,8.3,normal,col[i+1]-col[i]-10));
   }
