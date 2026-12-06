@@ -311,7 +311,7 @@ async function feedbackPdf(d,students){
  const X=x=>W/2+(x-W/2)*zoom,Y=y=>baseTop+(y-baseTop)*zoom;
  const ink=P.rgb(.10,.10,.10),pale=P.rgb(.949,.949,.949);
  const clean=value=>String(value??'').replace(/[–—]/g,'-').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/[^\u0020-\u00ff]/g,'');
- const dateText=(()=>{if(!/^\d{4}-\d\d-\d\d$/.test(d.date||''))return '';const [y,m,day]=d.date.split('-');return Number(m)+'/'+Number(day)+'/'+y;})();
+ const dateText=(()=>{if(!/^\d{4}-\d\d-\d\d$/.test(d.date||''))return '';const [y,m,day]=d.date.split('-');return day+'.'+m+'.'+y;})();
  const profile=window.PAProfile?.get?.(),adviser=String(profile?.name||'').trim();
  const sigOn=$('beUseSign')?.checked!==false&&profile?.useSignature!==false&&!!profile?.signature;
  let signature=null;
@@ -387,14 +387,14 @@ async function feedbackPdf(d,students){
   if(st){const parts=nameParts(st);drawTextTop(String(i+1),centers[0],rowTop,14,normal,'center',xs[1]-xs[0]-4,.92);drawTextTop(normClass(st.cls),xs[1]+.65,rowTop,14,normal,'left',xs[2]-xs[1]-2,.92);drawTextTop(parts[0],xs[2]+.65,rowTop,14,normal,'left',xs[3]-xs[2]-2,.92);drawTextTop(parts[1],xs[3]+.65,rowTop,14,normal,'left',xs[4]-xs[3]-2,.92);}
   for(let j=0;j<3;j++)face(iconCenters[j],centerTop,4.35,soft[j],['happy','neutral','sad'][j]);
  }
- const footerTop=314.024+(extra*rowH),nameTop=325.026+(extra*rowH);
+ const footerTop=314.024+(extra*rowH),nameTop=footerTop+22;
  drawTextTop('sachlich richtig:',51.14,footerTop,11,normal,'left',null,.916);
  if(signature){
   drawTextTop('Unterschrift:',135.173,footerTop,11,normal,'left',null,.916);
-  const sigScale=Math.min(82*zoom/signature.width,11*zoom/signature.height,1);
+  const sigScale=Math.min(112*zoom/signature.width,18*zoom/signature.height,1);
   page.drawImage(signature,{x:X(184.173),y:H-Y(footerTop+8.1),width:signature.width*sigScale,height:signature.height*sigScale});
  }else drawTextTop('Unterschrift: ____________________',135.173,footerTop,11,normal,'left',null,.916);
- if(adviser)drawTextTop(adviser,135.173,nameTop,11,italic,'left',450,.92);
+ if(adviser)drawTextTop(adviser,184.173,nameTop,11,italic,'left',450,.92);
  return pdf.save();
 }
 
