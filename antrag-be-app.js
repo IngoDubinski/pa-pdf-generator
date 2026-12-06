@@ -1,7 +1,7 @@
 'use strict';
 (()=>{
 const $=id=>document.getElementById(id), Z=window.JSZip, P=window.PDFLib;
-let roster=[],selected=new Set(),evReceived=new Set(),pendingSaved=null,printUrl='',busy=false,pendingTemplateGenerate=false;
+let roster=[],selected=new Set(),evReceived=new Set(),pendingSaved=null,printUrl='',busy=false;
 const SCHOOL_TEMPLATE_KEY='pa-be-school-template-v1';
 const FIELDS=['company','date','address','from','to','meeting','meettime','returnPlace','returnTime','deadline','evdeadline','field','jobs','capacity','transport','leader','companions','signup','hints','program','remarks','eventType','departureDate','returnDate','pedagogical','risk','studentCost','daysTotal','daysUsed','daysRequested','daysRemaining','nonParticipants','leaderFullName','leaderRole','leaderAddress','replacement','weekends'];
 const val=id=>$(id).value.trim(), data=()=>Object.fromEntries(FIELDS.map(x=>[x,val(x)]));
@@ -132,10 +132,15 @@ function tableCells(row){return [...row.childNodes].filter(e=>e.localName==='tc'
 function setAt(table,ri,ci,text){const rows=[...table.childNodes].filter(x=>x.localName==='tr'),cells=tableCells(rows[ri]);if(!cells[ci])throw Error('Die Exkursionsantrag-Vorlage hat eine unerwartete Tabellenstruktur.');setCell(cells[ci],text);}
 function desc(d){return `Betriebserkundung ${d.company}`;}
 async function schoolDoc(d,students){
- const stored=localStorage.getItem(SCHOOL_TEMPLATE_KEY);
- if(!stored)throw Error('Bitte einmal die vierseitige Original-Word-Vorlage im Abschnitt „Original-Unterlagen erstellen“ auswählen. Sie wird nur lokal im Browser gespeichert.');
- const binary=atob(stored),templateBytes=new Uint8Array(binary.length);
- for(let i=0;i<binary.length;i++)templateBytes[i]=binary.charCodeAt(i);
+ let templateBytes=null;
+ const hosted=await fetch('Vorlagen/BE/Antrag_Schulleitung_Betriebserkundung.docx',{cache:'no-cache'});
+ if(hosted.ok)templateBytes=new Uint8Array(await hosted.arrayBuffer());
+ else {
+  const stored=localStorage.getItem(SCHOOL_TEMPLATE_KEY);
+  if(!stored)throw Error('Die Originalvorlage ist noch nicht im GitHub-Projekt hinterlegt. Bis dahin kann sie einmalig über die Ersatz-Auswahl geladen werden.');
+  const binary=atob(stored);templateBytes=new Uint8Array(binary.length);
+  for(let i=0;i<binary.length;i++)templateBytes[i]=binary.charCodeAt(i);
+ }
  const zip=await Z.loadAsync(templateBytes),file=zip.file('word/document.xml');
  if(!file)throw Error('Word-Vorlage ohne Dokumentinhalt.');
  const doc=new DOMParser().parseFromString(await file.async('string'),'application/xml');
@@ -396,10 +401,6 @@ async function feedbackPdf(d,students){
 const pdfDoc=(title,lines,rows)=>({title,lines,rows});
 async function generate(){if(busy)return;
  const d=data(),students=got(),chosen=new Set([...document.querySelectorAll('[data-doc]:checked')].map(x=>x.dataset.doc));
- if(chosen.has('antrag')&&!localStorage.getItem(SCHOOL_TEMPLATE_KEY)){
-  pendingTemplateGenerate=true;$('status').textContent='Bitte einmal die Original-Word-Vorlage auswählen. Danach startet die Erstellung automatisch.';
-  $('schoolTemplate').click();return;
- }
  if(!d.company||!d.date){$('status').textContent='Bitte Firma und Datum eingeben.';return;}
  if(!chosen.size){$('status').textContent='Bitte mindestens ein Dokument auswählen.';return;}
  if(!students.length){$('status').textContent='Bitte zuerst Schüler aus Excel auswählen.';return;}
@@ -410,9 +411,9 @@ async function generate(){if(busy)return;
  if(chosen.has('antrag')){zip.file(folder+'01 Antrag Schulleitung.docx',await schoolDoc(d,students));zip.file(folder+'02 Teilnehmerliste.docx',await appendixDoc(d,students));}
  if(chosen.has('feedback')){zip.file(folder+'03 TN-Liste mit Feedback.xlsx',await feedbackXlsx(d,students));zip.file(folder+'04 TN-Liste mit Feedback.pdf',await feedbackPdf(d,students));}
  zip.file(folder+'Veranstaltung.json',JSON.stringify({version:2,event:d,selected:[...selected].map(i=>studentKey(roster[i])),evReceived:[...evReceived].map(i=>studentKey(roster[i]))},null,2));
- zip.file(folder+'BITTE LESEN.txt','Bearbeitbare Unterlagen: vierseitiger Original-Schulleitungsantrag (Word), separate Teilnehmerliste (Word) mit Klasse, Nachname und Vorname sowie Feedbackliste (Excel und PDF).\\nDie amtliche Word-Vorlage wird ausschließlich in den vorgesehenen Feldern ausgefüllt; Seitenaufbau, Tabellen und Grafiken bleiben erhalten.\\nDie Teilnehmerliste enthält den Bearbeitungsstand mit Datum und Uhrzeit in der Fußzeile.\\nDruck: Originale in Word/LibreOffice beziehungsweise Excel öffnen, vor dem Ausdruck prüfen und dort ausdrucken. Duplexdruck für den vierseitigen Antrag beachten.\\nEine originalgetreue Sammeldruck-PDF ist in dieser Version bewusst nicht enthalten.\\n');
+ zip.file(folder+'BITTE LESEN.txt','Bearbeitbare Unterlagen: Original-Schulleitungsantrag (Word), separate Teilnehmerliste (Word) mit Klasse, Nachname und Vorname sowie Feedbackliste (Excel und PDF).\\nDie amtliche Word-Vorlage wird ausschließlich in den vorgesehenen Feldern ausgefüllt; Seitenaufbau, Tabellen und Grafiken bleiben erhalten.\\nDie Teilnehmerliste enthält den Bearbeitungsstand mit Datum und Uhrzeit in der Fußzeile.\\nDruck: Originale in Word/LibreOffice beziehungsweise Excel öffnen, vor dem Ausdruck prüfen und dort ausdrucken.\\n');
  const blob=await zip.generateAsync({type:'blob'});download(blob,clean(`BE ${d.company} ${d.date.slice(0,4)}`)+'.zip','application/zip');
- $('status').textContent=`Fertig: ${students.length} Schüler. Vierseitiger Original-Word-Antrag, separate Teilnehmerliste (Klasse · Nachname · Vorname) und Feedbackliste (Excel/PDF) sind im ZIP.`;
+ $('status').textContent=`Fertig: ${students.length} Schüler. Original-Word-Antrag, separate Teilnehmerliste (Klasse · Nachname · Vorname) und Feedbackliste (Excel/PDF) sind im ZIP.`;
  }catch(e){console.error(e);$('status').textContent='Erstellung fehlgeschlagen: '+e.message;}finally{busy=false;$('generate').disabled=false;}
 }
 $('generate').onclick=generate;
@@ -431,8 +432,8 @@ async function saveSchoolTemplate(file){
 const schoolTemplateInput=$('schoolTemplate');
 schoolTemplateInput.addEventListener('change',async()=>{
  const file=schoolTemplateInput.files?.[0];if(!file)return;
- try{await saveSchoolTemplate(file);if(pendingTemplateGenerate){pendingTemplateGenerate=false;await generate();}}catch(e){pendingTemplateGenerate=false;schoolTemplateInput.value='';$('schoolTemplateStatus').textContent='Vorlage nicht übernommen: '+e.message;$('status').textContent='Erstellung abgebrochen: '+e.message;}
+ try{await saveSchoolTemplate(file);}catch(e){schoolTemplateInput.value='';$('schoolTemplateStatus').textContent='Vorlage nicht übernommen: '+e.message;$('status').textContent='Vorlage nicht übernommen: '+e.message;}
 });
-$('schoolTemplateStatus').textContent=localStorage.getItem(SCHOOL_TEMPLATE_KEY)?'Vierseitige Originalvorlage ist lokal gespeichert.':'Bitte die vierseitige Original-Word-Vorlage einmalig auswählen.';
+$('schoolTemplateStatus').textContent=localStorage.getItem(SCHOOL_TEMPLATE_KEY)?'Ersatzvorlage lokal gespeichert.':'Die Originalvorlage wird automatisch aus dem GitHub-Projekt geladen.';
 
 render();})();
