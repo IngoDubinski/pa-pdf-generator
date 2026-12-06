@@ -2,10 +2,10 @@
 'use strict';
 (()=>{
  const KEY='pa-tools-personal-profile-v1';
- const FIELDS=['name','role','school','schoolAddress','email','phone','signatureName'];
+ const FIELDS=['name','role','school','schoolAddress'];
  const defaults={role:'Praxisberater',useSignature:true};
  let profile=null;
- function read(){try{const v=JSON.parse(localStorage.getItem(KEY)||'null');return v&&v.version===1?v:null;}catch{return null;}}
+ function read(){try{const v=JSON.parse(localStorage.getItem(KEY)||'null');return v&&v.version===1?validate(v):null;}catch{return null;}}
  function current(){return profile||read();}
  function validate(v){if(!v||v.version!==1||typeof v!=='object')throw Error('Keine gültige PA-Tools-Profildatei (Version 1).');const obj={version:1};for(const k of FIELDS)obj[k]=String(v[k]||'').slice(0,500);obj.useSignature=v.useSignature!==false;
  if(v.signature){if(typeof v.signature!=='string'||v.signature.length>1900000||!/^data:image\/(png|jpeg);base64,[a-zA-Z0-9+/=]+$/.test(v.signature))throw Error('Unterschrift muss ein PNG/JPEG mit maximal ca. 1,4 MB sein.');obj.signature=v.signature;}
@@ -13,7 +13,7 @@
  function save(v){const p=validate(v);try{localStorage.setItem(KEY,JSON.stringify(p));}catch{throw Error('Browserspeicher voll oder blockiert. Bitte Unterschriftsdatei verkleinern.');}profile=p;window.dispatchEvent(new Event('pa-profile-changed'));return p;}
  function apply(force=false){const p=current();if(!p)return;const mapping= {
   epSchool:'school',epStaff:'name',
-  leaderFullName:'name',leaderRole:'role'
+  leaderFullName:'name',leaderRole:'role',leaderAddress:'schoolAddress'
  };
  for(const [id,key] of Object.entries(mapping)){const el=document.getElementById(id);if(!el||!p[key])continue;const defaultVal=defaults[key]||'';
  if(force||!el.value||el.value===defaultVal||id==='epSchool'&&!el.value.trim()||id==='epStaff'&&!el.value.trim()){el.value=p[key];el.dispatchEvent(new Event('input',{bubbles:true}));}}
