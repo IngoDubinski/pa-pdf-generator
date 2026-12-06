@@ -133,7 +133,7 @@ function setAt(table,ri,ci,text){const rows=[...table.childNodes].filter(x=>x.lo
 function desc(d){return `Betriebserkundung ${d.company}`;}
 async function schoolDoc(d,students){
  let templateBytes=null;
- const hosted=await fetch('Vorlagen/BE/Antrag_Schulleitung_Betriebserkundung.docx',{cache:'no-cache'});
+ const hosted=await fetch('Vorlagen/BE/Antrag%20Schulleitung%20Betriebserkundung.docx',{cache:'no-cache'});
  if(hosted.ok)templateBytes=new Uint8Array(await hosted.arrayBuffer());
  else {
   const stored=localStorage.getItem(SCHOOL_TEMPLATE_KEY);
