@@ -1,7 +1,7 @@
 'use strict';
 (()=>{
 const $=id=>document.getElementById(id), Z=window.JSZip, P=window.PDFLib;
-let roster=[],selected=new Set(),evReceived=new Set(),pendingSaved=null,printUrl='',busy=false;
+let roster=[],selected=new Set(),evReceived=new Set(),pendingSaved=null,printUrl='',busy=false,pendingTemplateGenerate=false;
 const SCHOOL_TEMPLATE_KEY='pa-be-school-template-v1';
 const FIELDS=['company','date','address','from','to','meeting','meettime','returnPlace','returnTime','deadline','evdeadline','field','jobs','capacity','transport','leader','companions','signup','hints','program','remarks','eventType','departureDate','returnDate','pedagogical','risk','studentCost','daysTotal','daysUsed','daysRequested','daysRemaining','nonParticipants','leaderFullName','leaderRole','leaderAddress','replacement','weekends'];
 const val=id=>$(id).value.trim(), data=()=>Object.fromEntries(FIELDS.map(x=>[x,val(x)]));
@@ -396,6 +396,10 @@ async function feedbackPdf(d,students){
 const pdfDoc=(title,lines,rows)=>({title,lines,rows});
 async function generate(){if(busy)return;
  const d=data(),students=got(),chosen=new Set([...document.querySelectorAll('[data-doc]:checked')].map(x=>x.dataset.doc));
+ if(chosen.has('antrag')&&!localStorage.getItem(SCHOOL_TEMPLATE_KEY)){
+  pendingTemplateGenerate=true;$('status').textContent='Bitte einmal die Original-Word-Vorlage auswählen. Danach startet die Erstellung automatisch.';
+  $('schoolTemplate').click();return;
+ }
  if(!d.company||!d.date){$('status').textContent='Bitte Firma und Datum eingeben.';return;}
  if(!chosen.size){$('status').textContent='Bitte mindestens ein Dokument auswählen.';return;}
  if(!students.length){$('status').textContent='Bitte zuerst Schüler aus Excel auswählen.';return;}
@@ -427,7 +431,7 @@ async function saveSchoolTemplate(file){
 const schoolTemplateInput=$('schoolTemplate');
 schoolTemplateInput.addEventListener('change',async()=>{
  const file=schoolTemplateInput.files?.[0];if(!file)return;
- try{await saveSchoolTemplate(file);}catch(e){schoolTemplateInput.value='';$('schoolTemplateStatus').textContent='Vorlage nicht übernommen: '+e.message;}
+ try{await saveSchoolTemplate(file);if(pendingTemplateGenerate){pendingTemplateGenerate=false;await generate();}}catch(e){pendingTemplateGenerate=false;schoolTemplateInput.value='';$('schoolTemplateStatus').textContent='Vorlage nicht übernommen: '+e.message;$('status').textContent='Erstellung abgebrochen: '+e.message;}
 });
 $('schoolTemplateStatus').textContent=localStorage.getItem(SCHOOL_TEMPLATE_KEY)?'Vierseitige Originalvorlage ist lokal gespeichert.':'Bitte die vierseitige Original-Word-Vorlage einmalig auswählen.';
 
