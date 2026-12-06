@@ -2,7 +2,8 @@
 (()=>{
 const $=id=>document.getElementById(id), Z=window.JSZip, P=window.PDFLib;
 let roster=[],selected=new Set(),evReceived=new Set(),pendingSaved=null,printUrl='',busy=false;
-const FIELDS=['company','date','address','from','to','meeting','meettime','returnPlace','returnTime','deadline','evdeadline','field','jobs','capacity','transport','leader','companions','signup','hints','program','remarks','eventType','departureDate','returnDate','pedagogical','risk','studentCost','daysTotal','daysUsed','daysRequested','daysRemaining','nonParticipants','leaderFullName','leaderRole','leaderAddress','replacement','travelCosts','weekends'];
+const SCHOOL_TEMPLATE_KEY='pa-be-school-template-v1';
+const FIELDS=['company','date','address','from','to','meeting','meettime','returnPlace','returnTime','deadline','evdeadline','field','jobs','capacity','transport','leader','companions','signup','hints','program','remarks','eventType','departureDate','returnDate','pedagogical','risk','studentCost','daysTotal','daysUsed','daysRequested','daysRemaining','nonParticipants','leaderFullName','leaderRole','leaderAddress','replacement','weekends'];
 const val=id=>$(id).value.trim(), data=()=>Object.fromEntries(FIELDS.map(x=>[x,val(x)]));
 const esc=x=>String(x??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
 const clean=x=>String(x||'').replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').trim().slice(0,95)||'Unbekannt';
@@ -131,9 +132,11 @@ function tableCells(row){return [...row.childNodes].filter(e=>e.localName==='tc'
 function setAt(table,ri,ci,text){const rows=[...table.childNodes].filter(x=>x.localName==='tr'),cells=tableCells(rows[ri]);if(!cells[ci])throw Error('Die Exkursionsantrag-Vorlage hat eine unerwartete Tabellenstruktur.');setCell(cells[ci],text);}
 function desc(d){return `Betriebserkundung ${d.company}`;}
 async function schoolDoc(d,students){
- const response=await fetch('Vorlagen/BE/Antrag_Schulleitung_Original_2026.docx');
- if(!response.ok)throw Error('Die neue Originalvorlage für den Schulleitungsantrag fehlt.');
- const zip=await Z.loadAsync(await response.arrayBuffer()),file=zip.file('word/document.xml');
+ const stored=localStorage.getItem(SCHOOL_TEMPLATE_KEY);
+ if(!stored)throw Error('Bitte einmal die vierseitige Original-Word-Vorlage im Abschnitt „Original-Unterlagen erstellen“ auswählen. Sie wird nur lokal im Browser gespeichert.');
+ const binary=atob(stored),templateBytes=new Uint8Array(binary.length);
+ for(let i=0;i<binary.length;i++)templateBytes[i]=binary.charCodeAt(i);
+ const zip=await Z.loadAsync(templateBytes),file=zip.file('word/document.xml');
  if(!file)throw Error('Word-Vorlage ohne Dokumentinhalt.');
  const doc=new DOMParser().parseFromString(await file.async('string'),'application/xml');
  if(doc.querySelector('parsererror'))throw Error('Word-Vorlage ist nicht lesbar.');
@@ -172,8 +175,7 @@ async function schoolDoc(d,students){
  // Die ausgefüllten Demonstrationswerte der alten Vorlage dürfen nicht übernommen werden.
  for(const i of [31,33,35,37])pText(i,'');
  // Formular-Checkboxen werden bewusst nicht automatisch gesetzt: je nach Veranstaltung prüfen.
- // Kostenfelder nur füllen, wenn ausdrücklich angegeben; ansonsten leer lassen.
- if(d.travelCosts){const prices=String(d.travelCosts).split(/[;\n]/).map(x=>x.trim());[151,156,161,166,171].forEach((i,k)=>{if(prices[k])pText(i,prices[k]+' €');});}
+ // Kosten-, Übernachtungs- und Freiplatzfelder bleiben in der Originalvorlage unverändert.
  if(d.remarks)pText(191,d.remarks);
  // Vorhandene Namen/Adressen der Demonstrations-Begleitpersonen entfernen.
  for(const i of [123,124,125,129,130,131])pText(i,'');
@@ -201,16 +203,24 @@ async function schoolDoc(d,students){
  zip.file('word/document.xml',new XMLSerializer().serializeToString(doc));
  return zip.generateAsync({type:'uint8array'});
 }
-function appendixDoc(d,students){
- return docx('Teilnehmeranlage zum Schulleitungsantrag',[
-  'Betriebserkundung: '+d.company,
-  'Datum: '+fmt(d.date)+' · Veranstaltungszeit: '+[d.from,d.to].filter(Boolean).join('–')+' Uhr',
-  'Ort: '+[d.company,d.address].filter(Boolean).join(', '),
-  'Treffpunkt / Abfahrt: '+(d.meeting||'')+' '+(d.meettime||'')+' Uhr',
-  'Rückkehr / Entlassung: '+(d.returnPlace||'')+' '+(d.returnTime||'')+' Uhr',
-  'Verantwortlich: '+(d.leaderFullName||d.leader||''),
-  'Teilnehmende Schülerinnen und Schüler: '+students.length
- ],[[['Nr.','Klasse','Vorname','Nachname'],...students.map((s,i)=>[String(i+1),normClass(s.cls),...nameParts(s)])]]);
+async function appendixDoc(d,students){
+ const now=new Date(),pad=n=>String(n).padStart(2,'0');
+ const stamp=pad(now.getDate())+'.'+pad(now.getMonth()+1)+'.'+now.getFullYear()+' '+pad(now.getHours())+':'+pad(now.getMinutes());
+ const date=d.date&&d.date.length===10?d.date.slice(8,10)+'.'+d.date.slice(5,7)+'.'+d.date.slice(0,4):'';
+ const p=(text,size=22,bold=false,after=120)=>`<w:p><w:pPr><w:spacing w:after="${after}"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:sz w:val="${size}"/>${bold?'<w:b/>':''}</w:rPr><w:t xml:space="preserve">${esc(text)}</w:t></w:r></w:p>`;
+ const widths=[1900,3800,3938];
+ const cell=(text,width,header=false)=>`<w:tc><w:tcPr><w:tcW w:w="${width}" w:type="dxa"/><w:vAlign w:val="center"/>${header?'<w:shd w:val="clear" w:color="auto" w:fill="E7E6E6"/>':''}</w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:sz w:val="20"/>${header?'<w:b/>':''}</w:rPr><w:t xml:space="preserve">${esc(text)}</w:t></w:r></w:p></w:tc>`;
+ const makeRow=(values,header=false)=>`<w:tr>${header?'<w:trPr><w:tblHeader/></w:trPr>':''}${values.map((v,i)=>cell(v,widths[i],header)).join('')}</w:tr>`;
+ const ordered=[...students].sort(compareStudents);
+ const table=`<w:tbl><w:tblPr><w:tblW w:w="9638" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblBorders><w:top w:val="single" w:sz="6" w:color="808080"/><w:left w:val="single" w:sz="6" w:color="808080"/><w:bottom w:val="single" w:sz="6" w:color="808080"/><w:right w:val="single" w:sz="6" w:color="808080"/><w:insideH w:val="single" w:sz="4" w:color="B7B7B7"/><w:insideV w:val="single" w:sz="4" w:color="B7B7B7"/></w:tblBorders><w:tblCellMar><w:top w:w="70" w:type="dxa"/><w:left w:w="100" w:type="dxa"/><w:bottom w:w="70" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${widths.map(w=>`<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>${makeRow(['Klasse','Nachname','Vorname'],true)}${ordered.map(st=>{const [first,last]=getNameParts(st);return makeRow([normClass(st.cls),last,first]);}).join('')}</w:tbl>`;
+ const docXml=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>${p('Exkursion',36,true,80)}${p('Betriebserkundung '+d.company,26,true,60)}${p('Datum: '+date,22,false,260)}${table}<w:sectPr><w:footerReference w:type="default" r:id="rIdFooter"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+ const footerXml=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:pPr><w:pBdr><w:top w:val="single" w:sz="4" w:space="6" w:color="A6A6A6"/></w:pBdr><w:spacing w:before="80" w:after="0"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:sz w:val="18"/></w:rPr><w:t>Bearbeitungsstand: ${stamp}</w:t></w:r></w:p></w:ftr>`;
+ const zip=new Z();
+ zip.file('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>');
+ zip.file('_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+ zip.file('word/_rels/document.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdFooter" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/></Relationships>');
+ zip.file('word/document.xml',docXml);zip.file('word/footer1.xml',footerXml);
+ return zip.generateAsync({type:'uint8array'});
 }
 
 const full=d=>`${fmt(d.date)}, ${d.from}–${d.to} Uhr`;
@@ -393,13 +403,32 @@ async function generate(){if(busy)return;
  busy=true;$('generate').disabled=true;$('status').textContent='Originalvorlagen werden lokal mit den gewählten Angaben ausgefüllt …';
  try{
  const zip=new Z(),folder=`BE ${clean(d.company)} ${d.date.slice(0,4)}/`;
- if(chosen.has('antrag')){zip.file(folder+'01 Antrag Schulleitung.docx',await schoolDoc(d,students));zip.file(folder+'02 Teilnehmeranlage.docx',await appendixDoc(d,students));}
+ if(chosen.has('antrag')){zip.file(folder+'01 Antrag Schulleitung.docx',await schoolDoc(d,students));zip.file(folder+'02 Teilnehmerliste.docx',await appendixDoc(d,students));}
  if(chosen.has('feedback')){zip.file(folder+'03 TN-Liste mit Feedback.xlsx',await feedbackXlsx(d,students));zip.file(folder+'04 TN-Liste mit Feedback.pdf',await feedbackPdf(d,students));}
  zip.file(folder+'Veranstaltung.json',JSON.stringify({version:2,event:d,selected:[...selected].map(i=>studentKey(roster[i])),evReceived:[...evReceived].map(i=>studentKey(roster[i]))},null,2));
- zip.file(folder+'BITTE LESEN.txt','Bearbeitbare Originalvorlagen: fünfseitiger Schulleitungsantrag (Word), Teilnehmeranlage (Word) und Feedbackliste (Excel und PDF).\nDruck: Originale in Word/LibreOffice beziehungsweise Excel öffnen, vor dem Ausdruck prüfen und dort ausdrucken.\nSchulleitungsantrag 5 Seiten: Duplexdruck beachten. Die separate Teilnehmeranlage kann direkt angehängt werden.\nEine originalgetreue Sammeldruck-PDF ist in dieser Version bewusst nicht enthalten.\n');
+ zip.file(folder+'BITTE LESEN.txt','Bearbeitbare Unterlagen: vierseitiger Original-Schulleitungsantrag (Word), separate Teilnehmerliste (Word) mit Klasse, Nachname und Vorname sowie Feedbackliste (Excel und PDF).\\nDie amtliche Word-Vorlage wird ausschließlich in den vorgesehenen Feldern ausgefüllt; Seitenaufbau, Tabellen und Grafiken bleiben erhalten.\\nDie Teilnehmerliste enthält den Bearbeitungsstand mit Datum und Uhrzeit in der Fußzeile.\\nDruck: Originale in Word/LibreOffice beziehungsweise Excel öffnen, vor dem Ausdruck prüfen und dort ausdrucken. Duplexdruck für den vierseitigen Antrag beachten.\\nEine originalgetreue Sammeldruck-PDF ist in dieser Version bewusst nicht enthalten.\\n');
  const blob=await zip.generateAsync({type:'blob'});download(blob,clean(`BE ${d.company} ${d.date.slice(0,4)}`)+'.zip','application/zip');
- $('status').textContent=`Fertig: ${students.length} Schüler. fünfseitiger Original-Word-Antrag, separate Teilnehmeranlage und Original-Excel-Feedbackliste und zusätzliche TN-PDF sind im ZIP. Beide Dateien bleiben bearbeitbar. Bitte Druckbild vor Nutzung prüfen.`;
+ $('status').textContent=`Fertig: ${students.length} Schüler. Vierseitiger Original-Word-Antrag, separate Teilnehmerliste (Klasse · Nachname · Vorname) und Feedbackliste (Excel/PDF) sind im ZIP.`;
  }catch(e){console.error(e);$('status').textContent='Erstellung fehlgeschlagen: '+e.message;}finally{busy=false;$('generate').disabled=false;}
 }
 $('generate').onclick=generate;
+
+function bytesToBase64(bytes){let binary='';for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return btoa(binary);}
+async function saveSchoolTemplate(file){
+ const bytes=new Uint8Array(await file.arrayBuffer()),zip=await Z.loadAsync(bytes),part=zip.file('word/document.xml');
+ if(!part)throw Error('Die Datei enthält kein Word-Dokument.');
+ const xml=await part.async('string'),doc=new DOMParser().parseFromString(xml,'application/xml');
+ if(doc.querySelector('parsererror'))throw Error('Die Word-Vorlage ist beschädigt oder nicht lesbar.');
+ const ps=[...doc.getElementsByTagNameNS('*','p')];
+ if(ps.length<240||!ps[9]?.textContent.includes('Antrag auf Genehmigung')||!doc.documentElement.textContent.includes('Information der Schulaufsicht'))throw Error('Bitte die vierseitige Originalvorlage „Vorbereitung und Genehmigung von Schulfahrten“ auswählen.');
+ localStorage.setItem(SCHOOL_TEMPLATE_KEY,bytesToBase64(bytes));
+ $('schoolTemplateStatus').textContent='Originalvorlage lokal gespeichert. Sie bleibt unverändert und wird nur auf diesem Gerät verwendet.';
+}
+const schoolTemplateInput=$('schoolTemplate');
+schoolTemplateInput.addEventListener('change',async()=>{
+ const file=schoolTemplateInput.files?.[0];if(!file)return;
+ try{await saveSchoolTemplate(file);}catch(e){schoolTemplateInput.value='';$('schoolTemplateStatus').textContent='Vorlage nicht übernommen: '+e.message;}
+});
+$('schoolTemplateStatus').textContent=localStorage.getItem(SCHOOL_TEMPLATE_KEY)?'Vierseitige Originalvorlage ist lokal gespeichert.':'Bitte die vierseitige Original-Word-Vorlage einmalig auswählen.';
+
 render();})();
