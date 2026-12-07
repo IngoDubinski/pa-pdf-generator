@@ -445,7 +445,7 @@ function consentEmailText(d,students){
  const body='Sehr geehrte Eltern, Ihr Kind wurde erfolgreich für die Veranstaltung '+(d.company||'TITEL')+' am '+date+' ('+weekday+') angemeldet. Treff ist '+(d.meettime||'TREFFZEIT')+' Uhr an der Schultür. Bitte einen Fahrschein mitbringen.\\r\\n'+
  'Ich bitte Sie um Zustimmung für die Exkursion (siehe PDF-Anhang). Ohne Unterschrift darf Ihr Kind nicht an der Betriebserkundung teilnehmen.\\r\\n\\r\\n'+
  'Vielen Dank, Herr Hallbauer.';
- return '\\uFEFF'+emails.join(', ')+'\\r\\n\\r\\n\\r\\n'+body+'\\r\\n';
+ return '\uFEFF'+emails.join(', ')+'\\r\\n\\r\\n\\r\\n'+body+'\r\n';
 }
 async function consentPdf(d,templateBytes){
  const template=await Z.loadAsync(templateBytes),bannerPart=template.file('word/media/image3.jpg');
