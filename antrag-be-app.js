@@ -560,7 +560,7 @@ async function generate(){if(busy)return;
  const d=data(),students=got(),chosen=new Set([...document.querySelectorAll('[data-doc]:checked')].map(x=>x.dataset.doc));
  if(!d.company||!d.date){$('status').textContent='Bitte Firma und Datum eingeben.';return;}
  if(!chosen.size){$('status').textContent='Bitte mindestens ein Dokument auswählen.';return;}
- const needsStudents=chosen.has('antrag')||chosen.has('feedback')||chosen.has('consentSeries')||chosen.has('emailTxt');
+ const needsStudents=chosen.has('antrag')||chosen.has('feedback')||chosen.has('consentSeries');
  if(needsStudents&&!students.length){$('status').textContent='Bitte zuerst Schüler aus Excel auswählen.';return;}
  if(+d.capacity&&students.length>+d.capacity&&!confirm(`Es sind ${students.length} Schüler gewählt, aber nur ${d.capacity} Plätze vorhanden. Trotzdem fortfahren?`))return;
  busy=true;$('generate').disabled=true;$('status').textContent='Originalvorlagen werden lokal mit den gewählten Angaben ausgefüllt …';
