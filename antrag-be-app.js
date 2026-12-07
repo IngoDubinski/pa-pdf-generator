@@ -1,7 +1,7 @@
 'use strict';
 (()=>{
 const $=id=>document.getElementById(id), Z=window.JSZip, P=window.PDFLib;
-let roster=[],selected=new Set(),evReceived=new Set(),pendingSaved=null,printUrl='',busy=false;
+let roster=[],selected=new Set(),evReceived=new Set(),pendingSaved=null,printUrl='',busy=false,logoDataUrl='',logoFileName='';
 const SCHOOL_TEMPLATE_KEY='pa-be-school-template-v1';
 const FIELDS=['company','date','address','from','to','meeting','meettime','returnPlace','returnTime','deadline','evdeadline','field','jobs','capacity','transport','leader','companions','signup','hints','program','remarks','eventType','departureDate','returnDate','pedagogical','risk','studentCost','daysTotal','daysUsed','daysRequested','daysRemaining','nonParticipants','leaderFullName','leaderRole','leaderAddress','replacement','weekends'];
 const val=id=>$(id).value.trim(), data=()=>Object.fromEntries(FIELDS.map(x=>[x,val(x)]));
@@ -141,10 +141,27 @@ $('formsExcel').addEventListener('change',async()=>{
 });
 $('classFilter').onchange=render;$('search').oninput=render;
 for(const [id,on] of [['all',true],['none',false]])$(id).onclick=()=>{const f=val('classFilter'),q=val('search').toLowerCase();roster.forEach((s,i)=>{if((!f||s.cls===f)&&(!q||s.name.toLowerCase().includes(q)))on?selected.add(i):selected.delete(i);});render();};
+
+async function prepareLogo(file){
+ const bitmap=await createImageBitmap(file),scale=Math.min(1,1000/bitmap.width,600/bitmap.height);
+ const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+ const ctx=canvas.getContext('2d');ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
+ const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+ if(!blob)throw Error('Das Logo konnte nicht verarbeitet werden.');
+ return 'data:image/png;base64,'+bytesToBase64(new Uint8Array(await blob.arrayBuffer()));
+}
+$('logoUpload').addEventListener('change',async()=>{
+ const file=$('logoUpload').files?.[0];if(!file)return;
+ try{logoDataUrl=await prepareLogo(file);logoFileName=file.name;$('logoStatus').textContent='Logo übernommen: '+file.name+' (für den Aushang optimiert).';}
+ catch(e){logoDataUrl='';logoFileName='';$('logoStatus').textContent='Logo nicht übernommen: '+e.message;}
+});
+
 function download(content,name,type='application/octet-stream'){const u=URL.createObjectURL(new Blob([content],{type}));const a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);}
-$('saveProject').onclick=()=>{const payload={version:3,event:data(),roster:roster.map(st=>({cls:normClass(st.cls),name:st.name,firstName:st.firstName||'',lastName:st.lastName||'',emails:[...(st.emails||[])],origin:st.origin||''})),selected:[...selected].map(i=>studentKey(roster[i])).filter(Boolean),evReceived:[...evReceived].map(i=>studentKey(roster[i])).filter(Boolean)};download(JSON.stringify(payload,null,2),clean(val('company')||'BE')+' Veranstaltung.json','application/json');$('status').textContent='Veranstaltung mit vollständiger Teilnehmerliste, Klassen, E-Mail-Adressen, Auswahl und EV-Rücklauf gespeichert.';};
-$('loadProject').onchange=async()=>{const f=$('loadProject').files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(![1,2,3].includes(j.version)||!j.event||typeof j.event!=='object')throw Error('Unbekanntes Veranstaltungsformat');for(const id of FIELDS)if(typeof j.event[id]==='string')$(id).value=j.event[id];
- if(j.version===3){if(!Array.isArray(j.roster))throw Error('Die gespeicherte Teilnehmerliste fehlt.');const unique=new Map();j.roster.map(cleanStudent).filter(Boolean).forEach(st=>{const key=studentKey(st),old=unique.get(key);unique.set(key,old?{...old,emails:[...new Set([...(old.emails||[]),...(st.emails||[])])]}:st);});roster=[...unique.values()].sort(compareStudents);const selectedKeys=new Set(Array.isArray(j.selected)?j.selected:roster.map(studentKey)),receivedKeys=new Set(Array.isArray(j.evReceived)?j.evReceived:[]);selected.clear();evReceived.clear();roster.forEach((st,index)=>{const key=studentKey(st);if(selectedKeys.has(key))selected.add(index);if(receivedKeys.has(key))evReceived.add(index);});pendingSaved=null;const classes=refreshClassFilter();$('search').value='';render();$('excelStatus').textContent='JSON-Teilnehmerliste: '+roster.length+' Schüler aus '+classes.length+' Klassen geladen.';$('status').textContent='Veranstaltung einschließlich vollständiger Teilnehmerliste und E-Mail-Adressen geladen. Ein erneuter Excel-Import ist nicht nötig.';
+$('saveProject').onclick=()=>{const payload={version:4,event:data(),logo:logoDataUrl?{name:logoFileName,data:logoDataUrl}:null,roster:roster.map(st=>({cls:normClass(st.cls),name:st.name,firstName:st.firstName||'',lastName:st.lastName||'',emails:[...(st.emails||[])],origin:st.origin||''})),selected:[...selected].map(i=>studentKey(roster[i])).filter(Boolean),evReceived:[...evReceived].map(i=>studentKey(roster[i])).filter(Boolean)};download(JSON.stringify(payload,null,2),clean(val('company')||'BE')+' Veranstaltung.json','application/json');$('status').textContent='Veranstaltung mit vollständiger Teilnehmerliste, Klassen, E-Mail-Adressen, Auswahl und EV-Rücklauf gespeichert.';};
+$('loadProject').onchange=async()=>{const f=$('loadProject').files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(![1,2,3,4].includes(j.version)||!j.event||typeof j.event!=='object')throw Error('Unbekanntes Veranstaltungsformat');for(const id of FIELDS)if(typeof j.event[id]==='string')$(id).value=j.event[id];
+ if(j.version===4&&j.logo&&typeof j.logo.data==='string'&&j.logo.data.startsWith('data:image/png;base64,')){logoDataUrl=j.logo.data;logoFileName=String(j.logo.name||'Logo');}else{logoDataUrl='';logoFileName='';}
+ $('logoStatus').textContent=logoDataUrl?'Logo aus Veranstaltungs-JSON geladen: '+logoFileName:'Kein Logo hinterlegt.';
+ if(j.version===3||j.version===4){if(!Array.isArray(j.roster))throw Error('Die gespeicherte Teilnehmerliste fehlt.');const unique=new Map();j.roster.map(cleanStudent).filter(Boolean).forEach(st=>{const key=studentKey(st),old=unique.get(key);unique.set(key,old?{...old,emails:[...new Set([...(old.emails||[]),...(st.emails||[])])]}:st);});roster=[...unique.values()].sort(compareStudents);const selectedKeys=new Set(Array.isArray(j.selected)?j.selected:roster.map(studentKey)),receivedKeys=new Set(Array.isArray(j.evReceived)?j.evReceived:[]);selected.clear();evReceived.clear();roster.forEach((st,index)=>{const key=studentKey(st);if(selectedKeys.has(key))selected.add(index);if(receivedKeys.has(key))evReceived.add(index);});pendingSaved=null;const classes=refreshClassFilter();$('search').value='';render();$('excelStatus').textContent='JSON-Teilnehmerliste: '+roster.length+' Schüler aus '+classes.length+' Klassen geladen.';$('status').textContent='Veranstaltung einschließlich vollständiger Teilnehmerliste und E-Mail-Adressen geladen. Ein erneuter Excel-Import ist nicht nötig.';
  }else{pendingSaved=j.version===2?{selected:Array.isArray(j.selected)?j.selected:[],evReceived:Array.isArray(j.evReceived)?j.evReceived:[],emails:Array.isArray(j.emails)?j.emails:[]}:null;if(roster.length)applySaved();else $('status').textContent='Veranstaltungsdaten geladen. Für dieses ältere JSON-Format bitte die passende Excel-Schülerliste einlesen, damit Teilnehmer und EV-Häkchen zugeordnet werden.';}
  selectedStatus();}catch(e){$('status').textContent='Datei konnte nicht geladen werden: '+e.message;}};
 // DOCX: in sich geschlossenes, mit Word/LibreOffice bearbeitbares OOXML. Kein Cloud-Dienst.
@@ -156,6 +173,46 @@ function tableCells(row){return [...row.childNodes].filter(e=>e.localName==='tc'
 function setAt(table,ri,ci,text){const rows=[...table.childNodes].filter(x=>x.localName==='tr'),cells=tableCells(rows[ri]);if(!cells[ci])throw Error('Die Exkursionsantrag-Vorlage hat eine unerwartete Tabellenstruktur.');setCell(cells[ci],text);}
 function desc(d){return `Betriebserkundung ${d.company}`;}
 function lernSaxText(d,students){const names=students.map(st=>normClass(st.cls)+' '+st.name).join('\n');return [`Betriebserkundung ${d.company||'TITEL'}`,`Treff: ${d.meettime||'TREFFZEIT'} an der Schultür`,'Begleitung durch Praxisberater',`Veranstaltung von ${d.from||'UHRZEIT'} bis ${d.to||'UHRZEIT'}`,`Adresse: ${d.address||'ADRESSE'}`,'','Folgende SuS sind angemeldet:','',names,'','Zustimmung der Eltern liegt vor. Falls keine Freistellung vom Unterricht möglich ist, bitte um kurze Info. Viele Grüße, Ralf'].join('\n');}
+
+async function aushangDocx(d,students){
+ const ordered=[...students].sort(compareStudents),W='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+ const dateText=fmt(d.date)||'DATUM';
+ const meetTime=d.meettime?d.meettime+' Uhr':'TREFFZEIT';
+ const meetPlace=d.meeting||'vor der Schultür';
+ const from=d.from?d.from+' Uhr':'UHRZEIT',to=d.to?d.to+' Uhr':'UHRZEIT';
+ const addr=d.address||'ADRESSE';
+ const para=(text,size,bold,before,after,align)=>'<w:p><w:pPr><w:spacing w:before="'+(before||0)+'" w:after="'+(after===undefined?120:after)+'"/> '+(align?'<w:jc w:val="'+align+'"/>':'')+'</w:pPr><w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:sz w:val="'+size+'"/>'+(bold?'<w:b/>':'')+'</w:rPr><w:t xml:space="preserve">'+esc(text)+'</w:t></w:r></w:p>';
+ const widths=[1000,1500,3500,3638];
+ const cell=(value,width,header,fill)=>'<w:tc><w:tcPr><w:tcW w:w="'+width+'" w:type="dxa"/><w:vAlign w:val="center"/>'+(fill?'<w:shd w:val="clear" w:color="auto" w:fill="'+fill+'"/>':'')+'</w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="0"/><w:jc w:val="center"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:sz w:val="22"/>'+(header?'<w:b/>':'')+'</w:rPr><w:t xml:space="preserve">'+esc(value)+'</w:t></w:r></w:p></w:tc>';
+ const makeRow=(values,header,index)=>'<w:tr><w:trPr><w:trHeight w:val="'+(header?500:440)+'" w:hRule="atLeast"/>'+(header?'<w:tblHeader/>':'')+'</w:trPr>'+values.map((v,i)=>cell(v,widths[i],header,header?'F2F2F2':(index%2===0?'DDEBF7':'FFFFFF'))).join('')+'</w:tr>';
+ const bodyRows=Math.max(14,ordered.length);
+ const table='<w:tbl><w:tblPr><w:tblW w:w="9638" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblBorders><w:top w:val="single" w:sz="8" w:color="404040"/><w:left w:val="single" w:sz="8" w:color="404040"/><w:bottom w:val="single" w:sz="8" w:color="404040"/><w:right w:val="single" w:sz="8" w:color="404040"/><w:insideH w:val="single" w:sz="4" w:color="8EAADB"/><w:insideV w:val="single" w:sz="4" w:color="808080"/></w:tblBorders><w:tblCellMar><w:top w:w="45" w:type="dxa"/><w:left w:w="80" w:type="dxa"/><w:bottom w:w="45" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>'+widths.map(w=>'<w:gridCol w:w="'+w+'"/>').join('')+'</w:tblGrid>'+makeRow(['lfd. Nr.','Klasse','Vorname','Nachname'],true,0)+Array.from({length:bodyRows},(_,i)=>{const st=ordered[i],parts=st?getNameParts(st):['',''];return makeRow([st?String(i+1):'',st?normClass(st.cls):'',parts[0],parts[1]],false,i);}).join('')+'</w:tbl>';
+ let logoDrawing='',rels='',media='';
+ if(logoDataUrl){
+  const b64=logoDataUrl.split(',')[1]||'',binary=atob(b64),bytes=new Uint8Array(binary.length);
+  for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+  if(!bytes.length)throw Error('Das hochgeladene Logo ist leer oder ungültig.');
+  const bitmap=await createImageBitmap(new Blob([bytes],{type:'image/png'}));
+  let cx=1828800,cy=Math.round(cx*bitmap.height/bitmap.width),maxCy=731520;
+  if(cy>maxCy){cy=maxCy;cx=Math.round(cy*bitmap.width/bitmap.height);}
+  bitmap.close();
+  logoDrawing='<w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="'+cx+'" cy="'+cy+'"/><wp:docPr id="1" name="Veranstaltungslogo"/><wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="0" name="logo.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdLogo"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="'+cx+'" cy="'+cy+'"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing>';
+  rels='<Relationship Id="rIdLogo" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/logo.png"/>';
+  media=bytes;
+ }
+ const logoCell='<w:tc><w:tcPr><w:tcW w:w="3138" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:pPr><w:jc w:val="right"/></w:pPr>'+(logoDrawing?logoDrawing:'')+'</w:p></w:tc>';
+ const header='<w:tbl><w:tblPr><w:tblW w:w="9638" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblBorders><w:top w:val="nil"/><w:left w:val="nil"/><w:bottom w:val="nil"/><w:right w:val="nil"/><w:insideH w:val="nil"/><w:insideV w:val="nil"/></w:tblBorders></w:tblPr><w:tblGrid><w:gridCol w:w="6500"/><w:gridCol w:w="3138"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w="6500" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>'+para('Berufsfelderkundung '+d.company,30,true,0,0)+'</w:tc>'+logoCell+'</w:tr></w:tbl>';
+ const content=header+para(dateText,28,true,760,620)+para('Treff: '+meetTime+' '+meetPlace,24,false,0,220)+para('Vor Ort: '+from+' – '+to+' (Ende vor Ort)',24,false,0,220)+para(addr,24,false,0,0)+para('Angemeldete SuS:',24,false,900,180)+table+para('Zustimmung der Eltern liegt vor. Falls keine Freistellung vom Unterricht möglich ist, bitte um kurze Info. Viele Grüße, Ralf',22,false,700,0);
+ const docXml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="'+W+'" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>'+content+'<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="850" w:bottom="800" w:left="900" w:right="900"/></w:sectPr></w:body></w:document>';
+ const zip=new Z();
+ zip.file('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'+(logoDataUrl?'<Default Extension="png" ContentType="image/png"/>':'')+'<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+ zip.file('_rels/.rels','<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+ zip.file('word/document.xml',docXml);
+ zip.file('word/_rels/document.xml.rels','<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+rels+'</Relationships>');
+ if(media)zip.file('word/media/logo.png',media);
+ return zip.generateAsync({type:'uint8array'});
+}
+
 async function schoolDoc(d,students){
  let templateBytes=null;
  const hosted=await fetch('Vorlagen/BE/Antrag%20Schulleitung%20Betriebserkundung.docx',{cache:'no-cache'});
@@ -630,7 +687,7 @@ async function generate(){if(busy)return;
  const d=data(),students=got(),chosen=new Set([...document.querySelectorAll('[data-doc]:checked')].map(x=>x.dataset.doc));
  if(!d.company||!d.date){$('status').textContent='Bitte Firma und Datum eingeben.';return;}
  if(!chosen.size){$('status').textContent='Bitte mindestens ein Dokument auswählen.';return;}
- const needsStudents=chosen.has('antrag')||chosen.has('feedback')||chosen.has('consentSeries')||chosen.has('lernSaxTxt');
+ const needsStudents=chosen.has('antrag')||chosen.has('feedback')||chosen.has('consentSeries')||chosen.has('lernSaxTxt')||chosen.has('aushang');
  if(needsStudents&&!students.length){$('status').textContent='Bitte zuerst Schüler aus Excel auswählen.';return;}
  if(+d.capacity&&students.length>+d.capacity&&!confirm(`Es sind ${students.length} Schüler gewählt, aber nur ${d.capacity} Plätze vorhanden. Trotzdem fortfahren?`))return;
  busy=true;$('generate').disabled=true;$('status').textContent='Originalvorlagen werden lokal mit den gewählten Angaben ausgefüllt …';
@@ -646,11 +703,12 @@ async function generate(){if(busy)return;
  }
  if(chosen.has('emailTxt'))zip.file(folder+'08 E-Mail-Versandtext '+clean(d.company)+' '+consentShortDate(d.date)+'.txt',consentEmailText(d,students));
  if(chosen.has('lernSaxTxt'))zip.file(folder+'09 Eintrag Lernsax.txt',lernSaxText(d,students));
- zip.file(folder+'Veranstaltung.json',JSON.stringify({version:3,event:d,roster:roster.map(st=>({cls:normClass(st.cls),name:st.name,firstName:st.firstName||'',lastName:st.lastName||'',emails:[...(st.emails||[])],origin:st.origin||''})),selected:[...selected].map(i=>studentKey(roster[i])).filter(Boolean),evReceived:[...evReceived].map(i=>studentKey(roster[i])).filter(Boolean)},null,2));
- const readme=['Bearbeitbare Unterlagen: Word-Dokumente sowie Feedbackliste (Excel und PDF).','Die amtliche Schulleitungsvorlage bleibt in ihrem Originalaufbau erhalten.','Die Blanko-Einverständniserklärung wird als PDF und DOCX ausgegeben; der personalisierte Serienbrief enthält eine A4-Seite je ausgewähltem Schüler.','Die E-Mail-TXT enthält erkannte Adressen aus dem Microsoft-Forms-Import und einen vorbereiteten Nachrichtentext.','Die Datei „Eintrag Lernsax.txt“ enthält den vorbereiteten LernSax-Eintrag mit den ausgewählten Schülern.','Die Veranstaltung.json enthält die vollständige Teilnehmerliste inklusive Klassen und E-Mail-Adressen.','Die Teilnehmerliste enthält den Bearbeitungsstand mit Datum und Uhrzeit in der Fußzeile.','Druck: Word/LibreOffice beziehungsweise Excel öffnen, vor dem Ausdruck prüfen und dort ausdrucken.'];
+ if(chosen.has('aushang'))zip.file(folder+'10 Aushang Lehrerzimmer.docx',await aushangDocx(d,students));
+ zip.file(folder+'Veranstaltung.json',JSON.stringify({version:4,event:d,logo:logoDataUrl?{name:logoFileName,data:logoDataUrl}:null,roster:roster.map(st=>({cls:normClass(st.cls),name:st.name,firstName:st.firstName||'',lastName:st.lastName||'',emails:[...(st.emails||[])],origin:st.origin||''})),selected:[...selected].map(i=>studentKey(roster[i])).filter(Boolean),evReceived:[...evReceived].map(i=>studentKey(roster[i])).filter(Boolean)},null,2));
+ const readme=['Bearbeitbare Unterlagen: Word-Dokumente sowie Feedbackliste (Excel und PDF).','Die amtliche Schulleitungsvorlage bleibt in ihrem Originalaufbau erhalten.','Die Blanko-Einverständniserklärung wird als PDF und DOCX ausgegeben; der personalisierte Serienbrief enthält eine A4-Seite je ausgewähltem Schüler.','Die E-Mail-TXT enthält erkannte Adressen aus dem Microsoft-Forms-Import und einen vorbereiteten Nachrichtentext.','Die Datei „Eintrag Lernsax.txt“ enthält den vorbereiteten LernSax-Eintrag mit den ausgewählten Schülern.','Der Aushang Lehrerzimmer wird als Word-Datei mit den ausgewählten Schülern und optionalem Veranstaltungslogo erstellt.','Die Veranstaltung.json enthält die vollständige Teilnehmerliste inklusive Klassen und E-Mail-Adressen.','Die Teilnehmerliste enthält den Bearbeitungsstand mit Datum und Uhrzeit in der Fußzeile.','Druck: Word/LibreOffice beziehungsweise Excel öffnen, vor dem Ausdruck prüfen und dort ausdrucken.'];
  zip.file(folder+'BITTE LESEN.txt',readme.join('\n')+'\n');
  const blob=await zip.generateAsync({type:'blob'});download(blob,clean('BE '+d.company+' '+d.date.slice(0,4))+'.zip','application/zip');
- const made=[];if(chosen.has('antrag'))made.push('Schulleitungsantrag und Teilnehmerliste');if(chosen.has('feedback'))made.push('Feedbackliste');if(chosen.has('consent'))made.push('Blanko-EV als PDF');if(chosen.has('consentWord'))made.push('Blanko-EV als DOCX');if(chosen.has('consentSeries'))made.push('Serienbrief mit '+students.length+' Einzelseiten');if(chosen.has('emailTxt'))made.push('E-Mail-TXT mit '+new Set(students.flatMap(st=>st.emails||[])).size+' Adressen');if(chosen.has('lernSaxTxt'))made.push('Eintrag Lernsax-TXT');
+ const made=[];if(chosen.has('antrag'))made.push('Schulleitungsantrag und Teilnehmerliste');if(chosen.has('feedback'))made.push('Feedbackliste');if(chosen.has('consent'))made.push('Blanko-EV als PDF');if(chosen.has('consentWord'))made.push('Blanko-EV als DOCX');if(chosen.has('consentSeries'))made.push('Serienbrief mit '+students.length+' Einzelseiten');if(chosen.has('emailTxt'))made.push('E-Mail-TXT mit '+new Set(students.flatMap(st=>st.emails||[])).size+' Adressen');if(chosen.has('lernSaxTxt'))made.push('Eintrag Lernsax-TXT');if(chosen.has('aushang'))made.push('Aushang Lehrerzimmer');
  $('status').textContent='Fertig: '+made.join(', ')+'. Alle Dateien liegen im ZIP.';
  }catch(e){console.error(e);$('status').textContent='Erstellung fehlgeschlagen: '+e.message;}finally{busy=false;$('generate').disabled=false;}
 }
