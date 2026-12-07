@@ -20,6 +20,12 @@ function normClass(value) {
   return String(value || '').trim().replace(/^([0-9]+)([a-z])$/i, (_, n, l) => n + l.toLowerCase());
 }
 function getNameParts(value) {
+  if (value && typeof value === 'object') {
+    const first = String(value.firstName || '').trim();
+    const last = String(value.lastName || '').trim();
+    if (first || last) return [first, last];
+    value = value.name;
+  }
   const bits = String(value || '').trim().split(/\s+/).filter(Boolean);
   return bits.length < 2 ? ['', bits[0] || ''] : [bits.slice(0, -1).join(' '), bits.at(-1)];
 }
