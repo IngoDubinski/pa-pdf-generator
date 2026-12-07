@@ -19,12 +19,24 @@ jobs:
         with:
           ref: main
 
+      - name: Quellcode- und Regressionstests
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check antrag-be-app.js
+          node --check antrag-be-layout.js
+          node --check ep-core.js
+          node --check ep-app.js
+          node --check ep-seite2-core.js
+          node --check ep-seite2-app.js
+          node --test Tests/*.js
+
       - name: Offline-Paket vorbereiten
         shell: bash
         run: |
           set -euo pipefail
-          VERSION="1.6.21"
-          DATE="01.12.2026"
+          VERSION="1.6.22"
+          DATE="07.12.2026"
           FOLDER="PA-Tools_Thonny_Offline_v${VERSION}"
           mkdir -p "build/${FOLDER}"
 
@@ -65,7 +77,7 @@ jobs:
           python - <<'PY'
           from pathlib import Path
           import re
-          root = Path("build/PA-Tools_Thonny_Offline_v1.6.21")
+          root = Path("build/PA-Tools_Thonny_Offline_v1.6.22")
           p = root / "index.html"
           s = p.read_text(encoding="utf-8")
           replacements = [
@@ -75,7 +87,7 @@ jobs:
                "Die Verarbeitung erfolgt vollständig lokal im Browser. Der kleine Python-Server ist ausschließlich unter 127.0.0.1 erreichbar. Excel-, PDF- und Schülerdaten werden nicht ins Internet übertragen. Für die Nutzung ist keine Internetverbindung erforderlich."),
               ("Zum Öffnen ist ein freigegebener Link erforderlich.",
                "Offline-Modus aktiv: Alle Werkzeuge sind freigeschaltet."),
-              ("v1.6.19 · 20.11.2026", "Offline v1.6.21 · 01.12.2026"),
+              ("v1.6.19 · 20.11.2026", "Offline v1.6.22 · 07.12.2026"),
           ]
           for old, new in replacements:
               if old not in s:
@@ -93,7 +105,7 @@ jobs:
                "Der lokale Python-Server liefert Programmdateien und leere Vorlagen ausschließlich an den Browser auf demselben PC. Excel-, KP-/PV-Dateien und Unterschrift werden nur lokal verarbeitet und nicht über das Netzwerk übertragen."),
               ("Freigabelinks bei statischem Hosting sind kein serverseitiger Zugriffsschutz. Daher niemals ausgefüllte Schülerdokumente in das öffentliche GitHub-Repository legen.",
                "Der Server ist ausschließlich unter 127.0.0.1 erreichbar; andere Geräte im Netzwerk können nicht zugreifen. Ausgefüllte Schülerdokumente gehören nicht in öffentliche Repositories."),
-              ("v1.6.5 · 15.11.2026", "Offline v1.6.21 · 01.12.2026"),
+              ("v1.6.5 · 15.11.2026", "Offline v1.6.22 · 07.12.2026"),
           ]
           for old, new in architecture_replacements:
               if old not in s:
@@ -103,7 +115,7 @@ jobs:
           PY
 
           cat > "build/${FOLDER}/PA_Tools_offline_starten.py" <<'PY'
-          """Praxisberater-Tools Offline v1.6.21 – Start über Thonny (F5).
+          """Praxisberater-Tools Offline v1.6.22 – Start über Thonny (F5).
           Python 3.8+, nur Standardbibliothek. Server nur auf 127.0.0.1.
           Port 8765 bleibt fest, damit das Browserprofil erhalten bleibt.
           """
@@ -159,7 +171,7 @@ jobs:
               )
               worker.start()
               root = tk.Tk()
-              root.title("Praxisberater-Tools · Offline v1.6.21")
+              root.title("Praxisberater-Tools · Offline v1.6.22")
               root.geometry("470x430")
               root.minsize(410, 360)
               frame = tk.Frame(root, padx=18, pady=14)
@@ -226,7 +238,7 @@ jobs:
           EOF
 
           cat > "build/${FOLDER}/OFFLINE_README.md" <<'EOF'
-          # Praxisberater-Tools Offline v1.6.21
+          # Praxisberater-Tools Offline v1.6.22
 
           Diese Ausgabe enthält den aktuellen Stand der Webwerkzeuge aus dem Repository und startet sie lokal über Thonny.
 
@@ -275,15 +287,17 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          TAG="thonny-v1.6.21-20261201"
-          FILE="PA-Tools_Thonny_Offline_v1.6.21.zip"
+          TAG="thonny-v1.6.22-20261207"
+          FILE="PA-Tools_Thonny_Offline_v1.6.22.zip"
           NOTES="$(mktemp)"
           cat > "$NOTES" <<'EOF'
-          Aktualisierte Offline-Thonny-Ausgabe auf Basis des aktuellen Praxisberater-Tools-Repositorys (Stand 01.12.2026).
+          Aktualisierte Offline-Thonny-Ausgabe auf Basis des aktuellen Praxisberater-Tools-Repositorys (Stand 07.12.2026).
 
           - PA-Drucktool, EP Generator, EP 2. Seite und Antrag BE (Beta)
+          - Antrag BE v0.1.42: Treffpunkt-Dropdown mit Freitext, Verkehrsmittel- und Rückkehr-/Entlassungsauswahl
+          - Der gewählte Treffpunkt wird in Schulleitungsantrag, Einverständniserklärung, Aushang, LernSax- und E-Mail-Text verwendet
+          - Berufsfeld und Ausbildungsberufe erscheinen im Aushang; optionale Ticket-/Ausweishinweise werden in der Veranstaltungs-JSON gespeichert
           - Aktuelle EP/KP/PV-Erkennung einschließlich Stärkenerkennung, Beschriftung und Unterschrift
-          - Optionaler einseitiger EP (Punkt 4 wird ausgeblendet); KP und PV bleiben unverändert
           - Aktuelle Vorlagen, Hilfeseiten und fiktive KP/PV-Testdaten
           - Lokaler Start über Thonny (F5), Server ausschließlich auf 127.0.0.1
           - Keine Freigabelink-Verwaltung, keine Schülerdaten und keine Internetverbindung für den Betrieb erforderlich
@@ -291,5 +305,5 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$FILE" --clobber
           else
-            gh release create "$TAG" "$FILE" --title "Praxisberater-Tools Offline v1.6.21" --notes-file "$NOTES"
+            gh release create "$TAG" "$FILE" --title "Praxisberater-Tools Offline v1.6.22" --notes-file "$NOTES"
           fi
