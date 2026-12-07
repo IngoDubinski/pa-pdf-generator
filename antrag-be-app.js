@@ -174,7 +174,7 @@ function setCell(tc,text){if(!tc)return;const ts=[...tc.getElementsByTagNameNS('
 function tableCells(row){return [...row.childNodes].filter(e=>e.localName==='tc');}
 function setAt(table,ri,ci,text){const rows=[...table.childNodes].filter(x=>x.localName==='tr'),cells=tableCells(rows[ri]);if(!cells[ci])throw Error('Die Exkursionsantrag-Vorlage hat eine unerwartete Tabellenstruktur.');setCell(cells[ci],text);}
 function desc(d){return `Betriebserkundung ${d.company}`;}
-function lernSaxText(d,students){const names=students.map(st=>normClass(st.cls)+' '+st.name).join('\n');return [`Betriebserkundung ${d.company||'TITEL'}`,`Treff: ${d.meettime||'TREFFZEIT'} an der Schultür`,'Begleitung durch Praxisberater',`Veranstaltung von ${d.from||'UHRZEIT'} bis ${d.to||'UHRZEIT'}`,`Adresse: ${d.address||'ADRESSE'}`,'','Folgende SuS sind angemeldet:','',names,'','Zustimmung der Eltern liegt vor. Falls keine Freistellung vom Unterricht möglich ist, bitte um kurze Info. Viele Grüße, Ralf'].join('\n');}
+function lernSaxText(d,students){const names=students.map(st=>normClass(st.cls)+' '+st.name).join('\n');return [`Betriebserkundung ${d.company||'TITEL'}`,`Treff: ${d.meettime||'TREFFZEIT'} Uhr · ${d.meeting||'Haupteingang der Schule'}`,'Begleitung durch Praxisberater',`Veranstaltung von ${d.from||'UHRZEIT'} bis ${d.to||'UHRZEIT'}`,`Adresse: ${d.address||'ADRESSE'}`,'','Folgende SuS sind angemeldet:','',names,'','Zustimmung der Eltern liegt vor. Falls keine Freistellung vom Unterricht möglich ist, bitte um kurze Info. Viele Grüße, Ralf'].join('\n');}
 
 async function aushangDocx(d,students){
  const ordered=[...students].sort(compareStudents),W='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
@@ -521,7 +521,7 @@ function consentWeekday(value){
 function consentEmailText(d,students){
  const emails=[...new Set((students||[]).flatMap(st=>st.emails||[]).map(x=>String(x).trim()).filter(Boolean))];
  const date=consentShortDate(d.date),weekday=consentWeekday(d.date),nl=String.fromCharCode(13,10);
- const body='Sehr geehrte Eltern, Ihr Kind wurde erfolgreich für die Veranstaltung '+(d.company||'TITEL')+' am '+date+' ('+weekday+') angemeldet. Treff ist '+(d.meettime||'TREFFZEIT')+' Uhr an der Schultür. Bitte einen Fahrschein mitbringen.'+nl+
+ const body='Sehr geehrte Eltern, Ihr Kind wurde erfolgreich für die Veranstaltung '+(d.company||'TITEL')+' am '+date+' ('+weekday+') angemeldet. Treffpunkt: '+(d.meeting||'Haupteingang der Schule')+' um '+(d.meettime||'TREFFZEIT')+' Uhr. Bitte einen Fahrschein mitbringen.'+nl+
  'Ich bitte Sie um Zustimmung für die Exkursion (siehe PDF-Anhang). Ohne Unterschrift darf Ihr Kind nicht an der Betriebserkundung teilnehmen.'+nl+nl+
  'Vielen Dank, Herr Hallbauer';
  return String.fromCharCode(0xFEFF)+emails.join(', ')+nl+nl+nl+body+nl;
