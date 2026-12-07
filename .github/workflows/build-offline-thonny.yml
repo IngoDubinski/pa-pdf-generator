@@ -23,6 +23,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          # Regressionstests laufen vor jedem Offline-Paketbau.
           node --check antrag-be-app.js
           node --check antrag-be-layout.js
           node --check ep-core.js
