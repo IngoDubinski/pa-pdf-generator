@@ -515,8 +515,12 @@ async function consentPdf(d,templateBytes){
  drawAt('Nein',noX,y,{bold:true});page.drawRectangle({x:noX+31,y:y-1,width:box,height:box,borderColor:P.rgb(0,0,0),borderWidth:.8});y-=22;
  drawRich([{text:'Diese Bestätigung bitte bis '+consentDate(d.evdeadline||d.deadline)+' beim Praxisberater abgeben!',bold:true}],{after:23});
  drawRich([{text:'Unterschrift Sorgeberechtigte(r): ........................................................'}],{size:10.5,after:18});
- drawRich([{text:'Mit freundlichem Gruß'}],{size:10,after:1});
- drawRich([{text:'Herr Hallbauer'},{text:'Praxisberater'},{text:'82. Oberschule "Am Flughafen" Dresden'},{text:'Korolenkostraße 6, 01109 Dresden'},{text:'Tel. 0151/ 14 809 714   r.hallbauer@sufw.de'}],{size:9.2,lineHeight:11,after:0});
+ drawRich([{text:'Mit freundlichem Gruß'}],{size:11,after:1});
+ drawRich([{text:'Herr Hallbauer'}],{size:11,after:0});
+ drawRich([{text:'Praxisberater'}],{size:11,after:0});
+ drawRich([{text:'82. Oberschule "Am Flughafen" Dresden'}],{size:11,after:0});
+ drawRich([{text:'Korolenkostraße 6, 01109 Dresden'}],{size:11,after:0});
+ drawRich([{text:'Tel. 0151/ 14 809 714   r.hallbauer@sufw.de'}],{size:11,after:0});
  return pdf.save();
 }
 
