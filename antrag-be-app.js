@@ -256,7 +256,7 @@ async function schoolDoc(d,students){
  // Kontrollkästchen der amtlichen Word-Vorlage als echte Formularfelder erhalten.
  function check(i,on){const cb=ps[i].getElementsByTagNameNS(W,'checkBox')[0];if(!cb)return;let state=cb.getElementsByTagNameNS(W,'checked')[0];if(!state){state=doc.createElementNS(W,'w:checked');cb.append(state);}state.setAttributeNS(W,'w:val',on?'1':'0');}
  const et=d.eventType||'Bildungsveranstaltung';check(11,et==='Schulwanderung');check(12,et==='Bildungsveranstaltung');check(13,et==='Schullandheimaufenthalt');
- const tr=(d.transport||'').toLowerCase();check(62,/bus|öpnv|oepnv/.test(tr));check(63,/bahn|zug|s-bahn|tram|straßenbahn/.test(tr));check(64,/fuß|fuss|auto|taxi|sonstig/.test(tr));
+ const tr=(d.transport||'').trim().toLowerCase();check(62,tr==='bus'||tr==='bus+bahn');check(63,tr==='bus+bahn');check(64,false);
  check(95,true);check(96,false);
  // Elterneinverständnis erst nach vollständigem Rücklauf als pauschal vorhanden markieren.
  check(98,students.length>0&&students.every(s=>{const i=roster.findIndex(r=>studentKey(r)===studentKey(s));return i>=0&&evReceived.has(i);}));
