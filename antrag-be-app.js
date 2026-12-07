@@ -3,7 +3,7 @@
 const $=id=>document.getElementById(id), Z=window.JSZip, P=window.PDFLib;
 let roster=[],selected=new Set(),evReceived=new Set(),pendingSaved=null,printUrl='',busy=false,logoDataUrl='',logoFileName='';
 const SCHOOL_TEMPLATE_KEY='pa-be-school-template-v1';
-const FIELDS=['company','date','address','from','to','meeting','meettime','returnPlace','returnTime','deadline','evdeadline','field','jobs','capacity','transport','leader','companions','signup','hints','program','remarks','eventType','departureDate','returnDate','pedagogical','risk','studentCost','daysTotal','daysUsed','daysRequested','daysRemaining','nonParticipants','leaderFullName','leaderRole','leaderAddress','replacement','weekends'];
+const FIELDS=['company','date','address','from','to','meeting','meettime','returnPlace','returnTime','deadline','evdeadline','field','jobs','capacity','transport','leader','companions','signup','hints','program','remarks','eventType','departureDate','returnDate','pedagogical','leaderFullName','leaderRole','leaderAddress'];
 const val=id=>$(id).value.trim(), data=()=>Object.fromEntries(FIELDS.map(x=>[x,val(x)]));
 const esc=x=>String(x??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
 const clean=x=>String(x||'').replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').trim().slice(0,95)||'Unbekannt';
@@ -240,14 +240,14 @@ async function schoolDoc(d,students){
   16:date, 20:[d.company,d.address].filter(Boolean).join(' – '),
   24:'Interessierte Schüler aus '+(classes.length===1?'Klasse ':'Klassen ')+classes.join(', ')+' (siehe Teilnehmeranlage)',
   27:String(students.length),
-  39:d.nonParticipants||'',
-  44:d.daysTotal||'',47:d.daysUsed||'',49:d.daysRequested||'',52:d.daysRemaining||'',
+  39:'',
+  44:'',47:'',49:'',52:'',
   73:shortDate(d.departureDate||d.date).slice(0,6),75:d.meettime||d.from,78:d.meeting||'Schuleingang',
   80:shortDate(d.returnDate||d.date).slice(0,6),82:d.returnTime||d.to,85:d.returnPlace||'',
   92:d.pedagogical||'Kennenlernen von Berufsfeldern und Ausbildungsberufen durch eine Betriebserkundung',
-  103:d.studentCost!==''?d.studentCost:'',
+  103:'',
   117:d.leaderFullName||d.leader||'',122:d.leaderRole||'Praxisberater',128:d.leaderAddress||'',
-  118:compact(d.companions)[0]||'',119:compact(d.companions)[1]||'',120:d.replacement||'',
+  118:compact(d.companions)[0]||'',119:compact(d.companions)[1]||'',120:'',
   193:submission,
   // Unterschrifts-/Genehmigungsdatum der Schulleitung wird bewusst freigelassen.
   226:'Dresden, '
@@ -257,7 +257,7 @@ async function schoolDoc(d,students){
  function check(i,on){const cb=ps[i].getElementsByTagNameNS(W,'checkBox')[0];if(!cb)return;let state=cb.getElementsByTagNameNS(W,'checked')[0];if(!state){state=doc.createElementNS(W,'w:checked');cb.append(state);}state.setAttributeNS(W,'w:val',on?'1':'0');}
  const et=d.eventType||'Bildungsveranstaltung';check(11,et==='Schulwanderung');check(12,et==='Bildungsveranstaltung');check(13,et==='Schullandheimaufenthalt');
  const tr=(d.transport||'').toLowerCase();check(62,/bus|öpnv|oepnv/.test(tr));check(63,/bahn|zug|s-bahn|tram|straßenbahn/.test(tr));check(64,/fuß|fuss|auto|taxi|sonstig/.test(tr));
- check(95,d.risk!=='Ja');check(96,d.risk==='Ja');
+ check(95,true);check(96,false);
  // Elterneinverständnis erst nach vollständigem Rücklauf als pauschal vorhanden markieren.
  check(98,students.length>0&&students.every(s=>{const i=roster.findIndex(r=>studentKey(r)===studentKey(s));return i>=0&&evReceived.has(i);}));
  // Die ausgefüllten Demonstrationswerte der alten Vorlage dürfen nicht übernommen werden.
