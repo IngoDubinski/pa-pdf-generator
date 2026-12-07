@@ -142,7 +142,7 @@ test('Aushang enthält Berufsfeld, Ausbildungsberufe, Treffpunkt und mindestens 
     }, [{ cls: '7a', name: 'Anna Muster' }]);
     assert.ok(logoFiles.has('word/media/logo.png'));
     assert.match(logoFiles.get('word/document.xml'), /r:embed="rIdLogo"/);
-    assert.match(logoFiles.get('word/_rels/document.xml.rels'), /Target="media\\/logo\\.png"/);
+    assert.ok(logoFiles.get('word/_rels/document.xml.rels').includes('Target="media/logo.png"'));
   } finally {
     if (previousBitmap === undefined) delete global.createImageBitmap;
     else global.createImageBitmap = previousBitmap;
