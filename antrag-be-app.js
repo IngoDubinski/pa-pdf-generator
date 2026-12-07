@@ -441,11 +441,11 @@ function consentWeekday(value){
 }
 function consentEmailText(d,students){
  const emails=[...new Set((students||[]).flatMap(st=>st.emails||[]).map(x=>String(x).trim()).filter(Boolean))];
- const date=consentShortDate(d.date),weekday=consentWeekday(d.date);
- const body='Sehr geehrte Eltern, Ihr Kind wurde erfolgreich für die Veranstaltung '+(d.company||'TITEL')+' am '+date+' ('+weekday+') angemeldet. Treff ist '+(d.meettime||'TREFFZEIT')+' Uhr an der Schultür. Bitte einen Fahrschein mitbringen.\\r\\n'+
- 'Ich bitte Sie um Zustimmung für die Exkursion (siehe PDF-Anhang). Ohne Unterschrift darf Ihr Kind nicht an der Betriebserkundung teilnehmen.\\r\\n\\r\\n'+
+ const date=consentShortDate(d.date),weekday=consentWeekday(d.date),nl=String.fromCharCode(13,10);
+ const body='Sehr geehrte Eltern, Ihr Kind wurde erfolgreich für die Veranstaltung '+(d.company||'TITEL')+' am '+date+' ('+weekday+') angemeldet. Treff ist '+(d.meettime||'TREFFZEIT')+' Uhr an der Schultür. Bitte einen Fahrschein mitbringen.'+nl+
+ 'Ich bitte Sie um Zustimmung für die Exkursion (siehe PDF-Anhang). Ohne Unterschrift darf Ihr Kind nicht an der Betriebserkundung teilnehmen.'+nl+nl+
  'Vielen Dank, Herr Hallbauer.';
- return '\uFEFF'+emails.join(', ')+'\\r\\n\\r\\n\\r\\n'+body+'\r\n';
+ return String.fromCharCode(0xFEFF)+emails.join(', ')+nl+nl+nl+body+nl;
 }
 async function consentPdf(d,templateBytes){
  const template=await Z.loadAsync(templateBytes),bannerPart=template.file('word/media/image3.jpg');
