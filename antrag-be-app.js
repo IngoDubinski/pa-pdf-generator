@@ -3,7 +3,7 @@
 const $=id=>document.getElementById(id), Z=window.JSZip, P=window.PDFLib;
 let roster=[],selected=new Set(),evReceived=new Set(),pendingSaved=null,printUrl='',busy=false,logoDataUrl='',logoFileName='';
 const SCHOOL_TEMPLATE_KEY='pa-be-school-template-v1';
-const FIELDS=['company','date','address','from','to','meeting','meettime','returnPlace','returnTime','deadline','evdeadline','field','jobs','capacity','transport','leader','companions','signup','hints','program','remarks','eventType','departureDate','returnDate','pedagogical','leaderFullName','leaderRole','leaderAddress'];
+const FIELDS=['company','date','address','from','to','meeting','meettime','returnPlace','returnTime','deadline','evdeadline','field','jobs','capacity','transport','leader','companions','signup','hints','program','remarks','eventType','returnDate','pedagogical','leaderFullName','leaderRole','leaderAddress'];
 const val=id=>$(id).value.trim(), data=()=>Object.fromEntries(FIELDS.map(x=>[x,val(x)]));
 const esc=x=>String(x??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
 const clean=x=>String(x||'').replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').trim().slice(0,95)||'Unbekannt';
@@ -242,7 +242,7 @@ async function schoolDoc(d,students){
   27:String(students.length),
   39:'',
   44:'',47:'',49:'',52:'',
-  73:shortDate(d.departureDate||d.date).slice(0,6),75:d.meettime||d.from,78:d.meeting||'Schuleingang',
+  73:shortDate(d.date).slice(0,6),75:d.meettime||d.from,78:d.meeting||'Schuleingang',
   80:shortDate(d.returnDate||d.date).slice(0,6),82:d.returnTime||d.to,85:d.returnPlace||'',
   92:d.pedagogical||'Kennenlernen von Berufsfeldern und Ausbildungsberufen durch eine Betriebserkundung',
   103:'',
