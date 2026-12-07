@@ -399,21 +399,86 @@ async function feedbackPdf(d,students){
 }
 
 const pdfDoc=(title,lines,rows)=>({title,lines,rows});
+
+function consentDate(value){
+ if(!/^\d{4}-\d\d-\d\d$/.test(value||''))return '__________';
+ const [y,m,d]=value.split('-');return d+'.'+m+'.'+y;
+}
+function consentValues(d,student){
+ const date=consentDate(d.date);
+ const weekday=/^\d{4}-\d\d-\d\d$/.test(d.date||'')
+  ?new Intl.DateTimeFormat('de-DE',{weekday:'long',timeZone:'UTC'}).format(new Date(d.date+'T12:00:00Z')):'__________';
+ const [first,last]=student?getNameParts(student):['',''];
+ return {EVENT_TITLE:d.company||'Betriebserkundung',DATE:date,WEEKDAY:weekday,
+  JOBS:compact(d.jobs).join(', ')||d.field||'verschiedenen Ausbildungsberufen',
+  COMPANY_ADDRESS:[d.company,d.address].filter(Boolean).join(', '),FROM:d.from||'____',TO:d.to||'____',
+  MEETING_PLACE:d.meeting||'Haupteingang der Schule',MEETING_TIME:d.meettime||'____',
+  EV_DEADLINE:consentDate(d.evdeadline||d.deadline),
+  STUDENT_FULL:student?[first,last].filter(Boolean).join(' '):'Schüler/in',
+  CLASS:student?normClass(student.cls):'________',
+  FIRST_NAME:student?(first||'________________'):'________________',
+  LAST_NAME:student?(last||'________________'):'________________'};
+}
+async function loadConsentTemplate(){
+ const response=await fetch('Vorlagen/BE/Einverstaendnis_Briefvorlage.docx',{cache:'no-cache'});
+ if(!response.ok)throw Error('Die Einverständnisvorlage konnte nicht geladen werden ('+response.status+').');
+ return new Uint8Array(await response.arrayBuffer());
+}
+async function consentDocx(d,people,templateBytes){
+ const zip=await Z.loadAsync(templateBytes),part=zip.file('word/document.xml');
+ if(!part)throw Error('Einverständnisvorlage ohne Word-Dokument.');
+ const doc=new DOMParser().parseFromString(await part.async('string'),'application/xml');
+ if(doc.querySelector('parsererror'))throw Error('Einverständnisvorlage ist nicht lesbar.');
+ const W='http://schemas.openxmlformats.org/wordprocessingml/2006/main',body=doc.getElementsByTagNameNS(W,'body')[0];
+ if(!body)throw Error('Word-Vorlage enthält keinen Dokumentkörper.');
+ const elements=[...body.childNodes].filter(n=>n.nodeType===1),sectPr=elements.find(n=>n.localName==='sectPr'),source=elements.filter(n=>n!==sectPr);
+ if(!source.some(n=>n.localName==='p'&&n.textContent.includes('{{EVENT_TITLE}}')))throw Error('Die Einverständnisvorlage hat nicht die erwarteten Platzhalter.');
+ const list=people?.length?people:[null],newBody=doc.createElementNS(W,'w:body');
+ list.forEach((student,index)=>{
+  const values=consentValues(d,student),block=source.map(node=>node.cloneNode(true));
+  for(const node of block)for(const t of [...node.getElementsByTagNameNS(W,'t')]){
+   let value=t.textContent||'';
+   for(const [key,replacement] of Object.entries(values))value=value.split('{{'+key+'}}').join(String(replacement??''));
+   t.textContent=value;
+  }
+  if(index){
+   const firstParagraph=block.find(node=>node.localName==='p');
+   if(firstParagraph){
+    let pPr=[...firstParagraph.childNodes].find(node=>node.nodeType===1&&node.localName==='pPr');
+    if(!pPr){pPr=doc.createElementNS(W,'w:pPr');firstParagraph.insertBefore(pPr,firstParagraph.firstChild);}
+    if(![...pPr.childNodes].some(node=>node.nodeType===1&&node.localName==='pageBreakBefore'))pPr.append(doc.createElementNS(W,'w:pageBreakBefore'));
+   }
+  }
+  block.forEach(node=>newBody.append(node));
+ });
+ if(sectPr)newBody.append(sectPr.cloneNode(true));
+ body.parentNode.replaceChild(newBody,body);
+ zip.file('word/document.xml',new XMLSerializer().serializeToString(doc));
+ return zip.generateAsync({type:'uint8array'});
+}
 async function generate(){if(busy)return;
  const d=data(),students=got(),chosen=new Set([...document.querySelectorAll('[data-doc]:checked')].map(x=>x.dataset.doc));
  if(!d.company||!d.date){$('status').textContent='Bitte Firma und Datum eingeben.';return;}
  if(!chosen.size){$('status').textContent='Bitte mindestens ein Dokument auswählen.';return;}
- if(!students.length){$('status').textContent='Bitte zuerst Schüler aus Excel auswählen.';return;}
+ const needsStudents=chosen.has('antrag')||chosen.has('feedback')||chosen.has('consentSeries');
+ if(needsStudents&&!students.length){$('status').textContent='Bitte zuerst Schüler aus Excel auswählen.';return;}
  if(+d.capacity&&students.length>+d.capacity&&!confirm(`Es sind ${students.length} Schüler gewählt, aber nur ${d.capacity} Plätze vorhanden. Trotzdem fortfahren?`))return;
  busy=true;$('generate').disabled=true;$('status').textContent='Originalvorlagen werden lokal mit den gewählten Angaben ausgefüllt …';
  try{
- const zip=new Z(),folder=`BE ${clean(d.company)} ${d.date.slice(0,4)}/`;
+ const zip=new Z(),folder='BE '+clean(d.company)+' '+d.date.slice(0,4)+'/';
  if(chosen.has('antrag')){zip.file(folder+'01 Antrag Schulleitung.docx',await schoolDoc(d,students));zip.file(folder+'02 Teilnehmerliste.docx',await appendixDoc(d,students));}
  if(chosen.has('feedback')){zip.file(folder+'03 TN-Liste mit Feedback.xlsx',await feedbackXlsx(d,students));zip.file(folder+'04 TN-Liste mit Feedback.pdf',await feedbackPdf(d,students));}
+ if(chosen.has('consent')||chosen.has('consentSeries')){
+  const templateBytes=await loadConsentTemplate();
+  if(chosen.has('consent'))zip.file(folder+'05 Einverständniszettel Muster.docx',await consentDocx(d,[null],templateBytes));
+  if(chosen.has('consentSeries'))zip.file(folder+'06 Einverständniszettel Serienbrief.docx',await consentDocx(d,students,templateBytes));
+ }
  zip.file(folder+'Veranstaltung.json',JSON.stringify({version:2,event:d,selected:[...selected].map(i=>studentKey(roster[i])),evReceived:[...evReceived].map(i=>studentKey(roster[i]))},null,2));
- zip.file(folder+'BITTE LESEN.txt','Bearbeitbare Unterlagen: Original-Schulleitungsantrag (Word), separate Teilnehmerliste (Word) mit Klasse, Nachname und Vorname sowie Feedbackliste (Excel und PDF).\\nDie amtliche Word-Vorlage wird ausschließlich in den vorgesehenen Feldern ausgefüllt; Seitenaufbau, Tabellen und Grafiken bleiben erhalten.\\nDie Teilnehmerliste enthält den Bearbeitungsstand mit Datum und Uhrzeit in der Fußzeile.\\nDruck: Originale in Word/LibreOffice beziehungsweise Excel öffnen, vor dem Ausdruck prüfen und dort ausdrucken.\\n');
- const blob=await zip.generateAsync({type:'blob'});download(blob,clean(`BE ${d.company} ${d.date.slice(0,4)}`)+'.zip','application/zip');
- $('status').textContent=`Fertig: ${students.length} Schüler. Original-Word-Antrag, separate Teilnehmerliste (Klasse · Nachname · Vorname) und Feedbackliste (Excel/PDF) sind im ZIP.`;
+ const readme=['Bearbeitbare Unterlagen: Word-Dokumente sowie Feedbackliste (Excel und PDF).','Die amtliche Schulleitungsvorlage bleibt in ihrem Originalaufbau erhalten.','Die Einverständniszettel verwenden die bereitgestellte Vorlage; der Serienbrief enthält eine A4-Seite je ausgewähltem Schüler.','Die Teilnehmerliste enthält den Bearbeitungsstand mit Datum und Uhrzeit in der Fußzeile.','Druck: Word/LibreOffice beziehungsweise Excel öffnen, vor dem Ausdruck prüfen und dort ausdrucken.'];
+ zip.file(folder+'BITTE LESEN.txt',readme.join('\n')+'\n');
+ const blob=await zip.generateAsync({type:'blob'});download(blob,clean('BE '+d.company+' '+d.date.slice(0,4))+'.zip','application/zip');
+ const made=[];if(chosen.has('antrag'))made.push('Schulleitungsantrag und Teilnehmerliste');if(chosen.has('feedback'))made.push('Feedbackliste');if(chosen.has('consent'))made.push('Muster-Einverständniszettel');if(chosen.has('consentSeries'))made.push('Serienbrief mit '+students.length+' Einzelseiten');
+ $('status').textContent='Fertig: '+made.join(', ')+'. Alle Dateien liegen im ZIP.';
  }catch(e){console.error(e);$('status').textContent='Erstellung fehlgeschlagen: '+e.message;}finally{busy=false;$('generate').disabled=false;}
 }
 $('generate').onclick=generate;
