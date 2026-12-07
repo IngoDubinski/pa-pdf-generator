@@ -20,7 +20,8 @@ function selectedStatus(){const n=selected.size,c=+val('capacity');$('selection'
 }
 function applySaved(){if(!pendingSaved||!roster.length)return;
  selected.clear();evReceived.clear();const selectedKeys=new Set(pendingSaved.selected||[]),receivedKeys=new Set(pendingSaved.evReceived||[]);
- roster.forEach((st,i)=>{const k=studentKey(st);if(selectedKeys.has(k))selected.add(i);if(receivedKeys.has(k))evReceived.add(i);});
+ const emailMap=new Map((pendingSaved.emails||[]).map(x=>[x.key,x.emails||[]]));
+ roster.forEach((st,i)=>{const k=studentKey(st);if(selectedKeys.has(k))selected.add(i);if(receivedKeys.has(k))evReceived.add(i);if(emailMap.has(k))st.emails=emailMap.get(k);});
  $('status').textContent=`Veranstaltung geladen: ${selected.size} zugeordnete Teilnehmer, ${evReceived.size} EV-Häkchen. Bitte Schülerliste prüfen.`;
  pendingSaved=null;
 }
@@ -68,10 +69,12 @@ async function parseFormsExcel(file){
  for(const [i,value] of Object.entries(parsed[0].cells))headers[headerKey(value)]=Number(i);
  const find=(...names)=>{for(const name of names){const i=headers[headerKey(name)];if(i!==undefined)return i;}return -1;};
  const firstCol=find('Vorname'),lastCol=find('Nachname'),classCol=find('Klasse'),fullCol=find('Name');
+ const emailHeader=Object.entries(headers).find(([key])=>key.includes('email')||key.includes('mailadresse'));
+ const emailCol=emailHeader?emailHeader[1]:-1;
  if(classCol<0)throw Error('Die Spalte „Klasse“ fehlt.');
  if((firstCol<0||lastCol<0)&&fullCol<0)throw Error('Es fehlen „Vorname“ und „Nachname“ (alternativ „Name“).');
  const get=(row,index)=>index<0?'':String(row.cells[index]??'').trim();
- const students=[],seen=new Set();let duplicates=0,incomplete=0,empty=0;
+ const students=[],byKey=new Map();let duplicates=0,incomplete=0,empty=0;
  for(const row of parsed.slice(1)){
   let first=get(row,firstCol),last=get(row,lastCol),full=get(row,fullCol),klass=normClass(get(row,classCol));
   if(!first&&!last&&!full&&!klass){empty++;continue;}
@@ -80,12 +83,14 @@ async function parseFormsExcel(file){
   }
   if(!first||!last||!klass){incomplete++;continue;}
   const name=first+' '+last,key=[klass,first,last].map(x=>String(x).trim().toLocaleLowerCase('de')).join('|');
-  if(seen.has(key)){duplicates++;continue;}
-  seen.add(key);
-  students.push({cls:klass,name,firstName:first,lastName:last,origin:'Microsoft Forms'});
+  const rowEmails=emailCol<0?[]:get(row,emailCol).split(/[;,]/).map(x=>x.trim()).filter(x=>/^[^\\s@,;]+@[^\\s@,;]+\\.[^\\s@,;]+$/.test(x));
+  if(byKey.has(key)){duplicates++;const existing=byKey.get(key);existing.emails=[...new Set([...(existing.emails||[]),...rowEmails])];continue;}
+  const student={cls:klass,name,firstName:first,lastName:last,emails:[...new Set(rowEmails)],origin:'Microsoft Forms'};
+  students.push(student);byKey.set(key,student);
  }
  if(!students.length)throw Error('Keine vollständigen Anmeldungen gefunden. Bitte die Spalten Vorname, Nachname und Klasse prüfen.');
- return {students,duplicates,incomplete,empty};
+ const emailCount=new Set(students.flatMap(x=>x.emails||[])).size;
+ return {students,duplicates,incomplete,empty,emailColumnFound:emailCol>=0,emailCount};
 }
 
 function render(){const filter=val('classFilter'),q=val('search').toLowerCase(),target=$('students');target.replaceChildren();let visible=0;
@@ -111,7 +116,8 @@ $('formsExcel').addEventListener('change',async()=>{
   const summary=classes.map(cls=>cls+': '+roster.filter(x=>x.cls===cls).length).join(' · ');
   $('formsStatus').textContent=roster.length+' Anmeldungen übernommen aus '+classes.length+' Klassen ('+summary+'). Alle '+roster.length+' Schüler sind ausgewählt.'+
    (result.duplicates?' '+result.duplicates+' doppelte Anmeldung(en) wurden übersprungen.':'')+
-   (result.incomplete?' '+result.incomplete+' unvollständige Zeile(n) wurden übersprungen.':'');
+   (result.incomplete?' '+result.incomplete+' unvollständige Zeile(n) wurden übersprungen.':'')+
+   (result.emailColumnFound?' '+result.emailCount+' E-Mail-Adressen erfasst.':' Keine E-Mail-Spalte erkannt.');
   $('excelStatus').textContent='Forms-Import: '+roster.length+' Teilnehmende aus '+classes.length+' Klassen. Alle Anmeldungen ausgewählt.';
   $('status').textContent='Forms-Import abgeschlossen: '+roster.length+' Teilnehmende. Bitte Veranstaltung und Auswahl prüfen.';
  }catch(e){$('formsStatus').textContent='Importfehler: '+e.message;}
@@ -119,8 +125,8 @@ $('formsExcel').addEventListener('change',async()=>{
 $('classFilter').onchange=render;$('search').oninput=render;
 for(const [id,on] of [['all',true],['none',false]])$(id).onclick=()=>{const f=val('classFilter'),q=val('search').toLowerCase();roster.forEach((s,i)=>{if((!f||s.cls===f)&&(!q||s.name.toLowerCase().includes(q)))on?selected.add(i):selected.delete(i);});render();};
 function download(content,name,type='application/octet-stream'){const u=URL.createObjectURL(new Blob([content],{type}));const a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);}
-$('saveProject').onclick=()=>{const payload={version:2,event:data(),selected:[...selected].map(i=>studentKey(roster[i])),evReceived:[...evReceived].map(i=>studentKey(roster[i]))};download(JSON.stringify(payload,null,2),clean(val('company')||'BE')+' Veranstaltung.json','application/json');$('status').textContent='Veranstaltung einschließlich Teilnehmerauswahl und EV-Rücklauf gespeichert.';};
-$('loadProject').onchange=async()=>{const f=$('loadProject').files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(![1,2].includes(j.version)||!j.event||typeof j.event!=='object')throw Error('Unbekanntes Veranstaltungsformat');for(const id of FIELDS)if(typeof j.event[id]==='string')$(id).value=j.event[id];pendingSaved=j.version===2?{selected:Array.isArray(j.selected)?j.selected:[],evReceived:Array.isArray(j.evReceived)?j.evReceived:[]}:null;
+$('saveProject').onclick=()=>{const payload={version:2,event:data(),selected:[...selected].map(i=>studentKey(roster[i])),evReceived:[...evReceived].map(i=>studentKey(roster[i])),emails:roster.filter(st=>st.emails?.length).map(st=>({key:studentKey(st),emails:st.emails}))};download(JSON.stringify(payload,null,2),clean(val('company')||'BE')+' Veranstaltung.json','application/json');$('status').textContent='Veranstaltung einschließlich Teilnehmerauswahl und EV-Rücklauf gespeichert.';};
+$('loadProject').onchange=async()=>{const f=$('loadProject').files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(![1,2].includes(j.version)||!j.event||typeof j.event!=='object')throw Error('Unbekanntes Veranstaltungsformat');for(const id of FIELDS)if(typeof j.event[id]==='string')$(id).value=j.event[id];pendingSaved=j.version===2?{selected:Array.isArray(j.selected)?j.selected:[],evReceived:Array.isArray(j.evReceived)?j.evReceived:[],emails:Array.isArray(j.emails)?j.emails:[]}:null;
  if(roster.length)applySaved();else $('status').textContent='Veranstaltungsdaten geladen. Bitte die passende Excel-Schülerliste einlesen, damit Teilnehmer und EV-Häkchen zugeordnet werden.';
  selectedStatus();}catch(e){$('status').textContent='Datei konnte nicht geladen werden: '+e.message;}};
 // DOCX: in sich geschlossenes, mit Word/LibreOffice bearbeitbares OOXML. Kein Cloud-Dienst.
@@ -424,6 +430,96 @@ async function loadConsentTemplate(){
  if(!response.ok)throw Error('Die Einverständnisvorlage konnte nicht geladen werden ('+response.status+').');
  return new Uint8Array(await response.arrayBuffer());
 }
+
+function consentShortDate(value){
+ if(!/^\d{4}-\d\d-\d\d$/.test(value||''))return 'TT.MM.JJ';
+ const [y,m,d]=value.split('-');return d+'.'+m+'.'+y.slice(-2);
+}
+function consentWeekday(value){
+ if(!/^\d{4}-\d\d-\d\d$/.test(value||''))return 'WOCHENTAG';
+ return new Intl.DateTimeFormat('de-DE',{weekday:'long',timeZone:'UTC'}).format(new Date(value+'T12:00:00Z'));
+}
+function consentEmailText(d,students){
+ const emails=[...new Set((students||[]).flatMap(st=>st.emails||[]).map(x=>String(x).trim()).filter(Boolean))];
+ const date=consentShortDate(d.date),weekday=consentWeekday(d.date);
+ const body='Sehr geehrte Eltern, Ihr Kind wurde erfolgreich für die Veranstaltung '+(d.company||'TITEL')+' am '+date+' ('+weekday+') angemeldet. Treff ist '+(d.meettime||'TREFFZEIT')+' Uhr an der Schultür. Bitte einen Fahrschein mitbringen.\\r\\n'+
+ 'Ich bitte Sie um Zustimmung für die Exkursion (siehe PDF-Anhang). Ohne Unterschrift darf Ihr Kind nicht an der Betriebserkundung teilnehmen.\\r\\n\\r\\n'+
+ 'Vielen Dank, Herr Hallbauer.';
+ return '\\uFEFF'+emails.join(', ')+'\\r\\n\\r\\n\\r\\n'+body+'\\r\\n';
+}
+async function consentPdf(d,templateBytes){
+ const template=await Z.loadAsync(templateBytes),bannerPart=template.file('word/media/image3.jpg');
+ if(!bannerPart)throw Error('Das Logo-Banner der Einverständnisvorlage fehlt.');
+ const pdf=await P.PDFDocument.create(),regular=await pdf.embedFont(P.StandardFonts.Helvetica),bold=await pdf.embedFont(P.StandardFonts.HelveticaBold);
+ const page=pdf.addPage([595.28,841.89]),banner=await pdf.embedJpg(await bannerPart.async('uint8array'));
+ const left=45.35,right=549.93,maxWidth=right-left;
+ page.drawImage(banner,{x:left,y:792,width:468,height:30.24});
+ let y=770;
+ const drawAt=(text,x,opts={})=>{
+  const size=opts.size||11,font=opts.bold?bold:regular;
+  page.drawText(String(text),{x,y,size,font});
+  const width=font.widthOfTextAtSize(String(text),size);
+  if(opts.underline)page.drawLine({start:{x,y:y-2},end:{x:x+width,y:y-2},thickness:.65,color:P.rgb(0,0,0)});
+  return width;
+ };
+ const drawRich=(parts,opts={})=>{
+  y-=opts.before||0;
+  const size=opts.size||11,lineHeight=opts.lineHeight||14,tokens=[];
+  for(const part of parts){
+   const font=part.bold?bold:regular;
+   for(const word of String(part.text||'').trim().split(/\s+/).filter(Boolean))tokens.push({word,font});
+  }
+  const lines=[[]];let width=0;
+  for(const token of tokens){
+   let line=lines[lines.length-1],prefix=line.length?' ':'';
+   let wordWidth=token.font.widthOfTextAtSize(prefix+token.word,size);
+   if(line.length&&width+wordWidth>maxWidth){lines.push([]);width=0;line=lines[lines.length-1];prefix='';wordWidth=token.font.widthOfTextAtSize(token.word,size);}
+   const text=prefix+token.word,last=line[line.length-1];
+   if(last&&last.font===token.font)last.text+=text;else line.push({text,font:token.font});
+   width+=wordWidth;
+  }
+  for(const line of lines){
+   let x=left;
+   for(const part of line){page.drawText(part.text,{x,y,size,font:part.font});x+=part.font.widthOfTextAtSize(part.text,size);}
+   y-=lineHeight;
+  }
+  y-=opts.after??4;
+ };
+ const date=consentDate(d.date),weekday=consentWeekday(d.date),jobs=compact(d.jobs).join(', ')||d.field||'verschiedenen Ausbildungsberufen';
+ const company=d.company||'Betriebserkundung',address=[company,d.address].filter(Boolean).join(', ');
+ drawAt('Berufs-/Betriebserkundung: '+company,left,{size:14,bold:true,underline:true});y-=24;
+ drawRich([{text:'Liebe/r Schüler/in (________),'}],{after:11});
+ drawRich([{text:'am '},{text:date,bold:true},{text:' ('+weekday+') findet die berufliche Erkundung '},{text:company,bold:true},{text:' zu den Ausbildungsberufen '+jobs+' statt.'}],{after:3});
+ drawRich([{text:'Du hast dich für diese Erkundung angemeldet.'}],{after:11});
+ drawRich([{text:'Wo findet die Erkundung statt?'}],{after:2});
+ drawRich([{text:address,bold:true}],{after:11});
+ drawRich([{text:'Wann findet die Erkundung statt?'}],{after:2});
+ drawRich([{text:(d.from||'____')+' – '+(d.to||'____')+' Uhr',bold:true}],{after:11});
+ drawRich([{text:'Wir treffen uns '},{text:'am '+(d.meeting||'Haupteingang der Schule')+' um '+(d.meettime||'____')+' Uhr.',bold:true},{text:' Bitte melde dich rechtzeitig telefonisch bei mir, wenn du Dich verspätest oder aus einem anderen wichtigen Grund nicht kommen kannst (Tel.: 0151/ 14 809 714)'}],{after:2});
+ drawRich([{text:'Bitte einen Fahrausweis mitbringen.',bold:true}],{after:7});
+ const cut='hier abtrennen',cutSize=8;
+ page.drawText(cut,{x:(595.28-regular.widthOfTextAtSize(cut,cutSize))/2,y,size:cutSize,font:regular});
+ y-=7;
+ page.drawLine({start:{x:left,y},end:{x:right,y},thickness:.6,dashArray:[1,2],color:P.rgb(0,0,0)});
+ y-=21;
+ const stubTitle='Berufs-/Betriebserkundung '+company;
+ drawAt(stubTitle,left,{size:10.5,bold:true,underline:true});
+ drawAt('Vorname: ____________________',left+255,{size:11,bold:true});y-=15;
+ drawAt('Nachname: ___________________',left+255,{size:11,bold:true});y-=15;
+ drawAt('Klasse: __________',left+255,{size:11,bold:true});y-=20;
+ drawRich([{text:'Werte Eltern,'}],{after:5});
+ drawRich([{text:'bitte bestätigen Sie mit Ihrer Unterschrift die '},{text:'Teilnahme Ihrer Tochter/Ihres Sohnes an der Berufs-/Betriebserkundung '+company+' am '+date+'. Ohne die Bestätigung darf Ihr Kind nicht an der Erkundung teilnehmen.',bold:true}],{after:10});
+ drawRich([{text:'Mein Kind darf nach der Veranstaltung alleine den Rückweg antreten, ansonsten erfolgt die Begleitung durch den Praxisberater bis zur Schule bzw. nächstgelegene Haltestelle in Schulnähe.',bold:true}],{after:2});
+ const yesX=220,noX=365,box=9;
+ drawAt('Ja',yesX,y,{bold:true});page.drawRectangle({x:yesX+17,y:y-1,width:box,height:box,borderColor:P.rgb(0,0,0),borderWidth:.8});
+ drawAt('Nein',noX,y,{bold:true});page.drawRectangle({x:noX+31,y:y-1,width:box,height:box,borderColor:P.rgb(0,0,0),borderWidth:.8});y-=22;
+ drawRich([{text:'Diese Bestätigung bitte bis '+consentDate(d.evdeadline||d.deadline)+' beim Praxisberater abgeben!',bold:true}],{after:23});
+ drawRich([{text:'Unterschrift Sorgeberechtigte(r): ........................................................'}],{size:10.5,after:18});
+ drawRich([{text:'Mit freundlichem Gruß'}],{size:10,after:1});
+ drawRich([{text:'Herr Hallbauer'},{text:'Praxisberater'},{text:'82. Oberschule "Am Flughafen" Dresden'},{text:'Korolenkostraße 6, 01109 Dresden'},{text:'Tel. 0151/ 14 809 714   r.hallbauer@sufw.de'}],{size:9.2,lineHeight:11,after:0});
+ return pdf.save();
+}
+
 async function consentDocx(d,people,templateBytes){
  const zip=await Z.loadAsync(templateBytes),part=zip.file('word/document.xml');
  if(!part)throw Error('Einverständnisvorlage ohne Word-Dokument.');
@@ -460,7 +556,7 @@ async function generate(){if(busy)return;
  const d=data(),students=got(),chosen=new Set([...document.querySelectorAll('[data-doc]:checked')].map(x=>x.dataset.doc));
  if(!d.company||!d.date){$('status').textContent='Bitte Firma und Datum eingeben.';return;}
  if(!chosen.size){$('status').textContent='Bitte mindestens ein Dokument auswählen.';return;}
- const needsStudents=chosen.has('antrag')||chosen.has('feedback')||chosen.has('consentSeries');
+ const needsStudents=chosen.has('antrag')||chosen.has('feedback')||chosen.has('consentSeries')||chosen.has('emailTxt');
  if(needsStudents&&!students.length){$('status').textContent='Bitte zuerst Schüler aus Excel auswählen.';return;}
  if(+d.capacity&&students.length>+d.capacity&&!confirm(`Es sind ${students.length} Schüler gewählt, aber nur ${d.capacity} Plätze vorhanden. Trotzdem fortfahren?`))return;
  busy=true;$('generate').disabled=true;$('status').textContent='Originalvorlagen werden lokal mit den gewählten Angaben ausgefüllt …';
@@ -470,14 +566,15 @@ async function generate(){if(busy)return;
  if(chosen.has('feedback')){zip.file(folder+'03 TN-Liste mit Feedback.xlsx',await feedbackXlsx(d,students));zip.file(folder+'04 TN-Liste mit Feedback.pdf',await feedbackPdf(d,students));}
  if(chosen.has('consent')||chosen.has('consentSeries')){
   const templateBytes=await loadConsentTemplate();
-  if(chosen.has('consent'))zip.file(folder+'05 Einverständniszettel Muster.docx',await consentDocx(d,[null],templateBytes));
+  if(chosen.has('consent'))zip.file(folder+'05 Blanko Einverständniserklärung '+clean(d.company)+' '+consentShortDate(d.date)+'.pdf',await consentPdf(d,templateBytes));
   if(chosen.has('consentSeries'))zip.file(folder+'06 Einverständniszettel Serienbrief.docx',await consentDocx(d,students,templateBytes));
  }
- zip.file(folder+'Veranstaltung.json',JSON.stringify({version:2,event:d,selected:[...selected].map(i=>studentKey(roster[i])),evReceived:[...evReceived].map(i=>studentKey(roster[i]))},null,2));
- const readme=['Bearbeitbare Unterlagen: Word-Dokumente sowie Feedbackliste (Excel und PDF).','Die amtliche Schulleitungsvorlage bleibt in ihrem Originalaufbau erhalten.','Die Einverständniszettel verwenden die bereitgestellte Vorlage; der Serienbrief enthält eine A4-Seite je ausgewähltem Schüler.','Die Teilnehmerliste enthält den Bearbeitungsstand mit Datum und Uhrzeit in der Fußzeile.','Druck: Word/LibreOffice beziehungsweise Excel öffnen, vor dem Ausdruck prüfen und dort ausdrucken.'];
+ if(chosen.has('emailTxt'))zip.file(folder+'07 E-Mail-Versandtext '+clean(d.company)+' '+consentShortDate(d.date)+'.txt',consentEmailText(d,students));
+ zip.file(folder+'Veranstaltung.json',JSON.stringify({version:2,event:d,selected:[...selected].map(i=>studentKey(roster[i])),evReceived:[...evReceived].map(i=>studentKey(roster[i])),emails:roster.filter(st=>st.emails?.length).map(st=>({key:studentKey(st),emails:st.emails}))},null,2));
+ const readme=['Bearbeitbare Unterlagen: Word-Dokumente sowie Feedbackliste (Excel und PDF).','Die amtliche Schulleitungsvorlage bleibt in ihrem Originalaufbau erhalten.','Die Blanko-Einverständniserklärung wird als PDF ausgegeben; der personalisierte Serienbrief enthält eine A4-Seite je ausgewähltem Schüler.','Die TXT-Datei enthält erkannte E-Mail-Adressen aus dem Microsoft-Forms-Import und einen vorbereiteten Nachrichtentext.','Die Teilnehmerliste enthält den Bearbeitungsstand mit Datum und Uhrzeit in der Fußzeile.','Druck: Word/LibreOffice beziehungsweise Excel öffnen, vor dem Ausdruck prüfen und dort ausdrucken.'];
  zip.file(folder+'BITTE LESEN.txt',readme.join('\n')+'\n');
  const blob=await zip.generateAsync({type:'blob'});download(blob,clean('BE '+d.company+' '+d.date.slice(0,4))+'.zip','application/zip');
- const made=[];if(chosen.has('antrag'))made.push('Schulleitungsantrag und Teilnehmerliste');if(chosen.has('feedback'))made.push('Feedbackliste');if(chosen.has('consent'))made.push('Muster-Einverständniszettel');if(chosen.has('consentSeries'))made.push('Serienbrief mit '+students.length+' Einzelseiten');
+ const made=[];if(chosen.has('antrag'))made.push('Schulleitungsantrag und Teilnehmerliste');if(chosen.has('feedback'))made.push('Feedbackliste');if(chosen.has('consent'))made.push('Blanko-EV als PDF');if(chosen.has('consentSeries'))made.push('Serienbrief mit '+students.length+' Einzelseiten');if(chosen.has('emailTxt'))made.push('E-Mail-TXT mit '+new Set(students.flatMap(st=>st.emails||[])).size+' Adressen');
  $('status').textContent='Fertig: '+made.join(', ')+'. Alle Dateien liegen im ZIP.';
  }catch(e){console.error(e);$('status').textContent='Erstellung fehlgeschlagen: '+e.message;}finally{busy=false;$('generate').disabled=false;}
 }
