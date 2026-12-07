@@ -524,6 +524,56 @@ async function consentPdf(d,templateBytes){
  return pdf.save();
 }
 
+
+function prepareConsentLayout(doc,body){
+ const W='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+ const paragraphs=[...body.childNodes].filter(n=>n.nodeType===1&&n.localName==='p');
+ const blankAfter=[[21,1],[19,2],[18,1],[16,1],[14,1],[11,1],[7,1],[5,1],[3,1],[1,1],[0,1]];
+ if(paragraphs.length===28){
+  for(const [index,count] of blankAfter){
+   const anchor=paragraphs[index];if(!anchor)continue;
+   const reference=anchor.nextSibling;
+   for(let i=0;i<count;i++){
+    const p=doc.createElementNS(W,'w:p'),pPr=doc.createElementNS(W,'w:pPr'),spacing=doc.createElementNS(W,'w:spacing');
+    spacing.setAttributeNS(W,'w:after','50');spacing.setAttributeNS(W,'w:line','240');spacing.setAttributeNS(W,'w:lineRule','auto');pPr.append(spacing);p.append(pPr);
+    const r=doc.createElementNS(W,'w:r'),rPr=doc.createElementNS(W,'w:rPr'),fonts=doc.createElementNS(W,'w:rFonts');
+    for(const key of ['ascii','hAnsi','eastAsia','cs'])fonts.setAttributeNS(W,'w:'+key,'Arial');
+    rPr.append(fonts);const size=doc.createElementNS(W,'w:sz');size.setAttributeNS(W,'w:val','22');rPr.append(size);
+    const t=doc.createElementNS(W,'w:t');t.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve');t.textContent=' ';
+    r.append(rPr,t);p.append(r);body.insertBefore(p,reference);
+   }
+  }
+ }
+ const allParagraphs=[...body.childNodes].filter(n=>n.nodeType===1&&n.localName==='p');
+ for(const p of allParagraphs){
+  let pPr=[...p.childNodes].find(n=>n.nodeType===1&&n.localName==='pPr');
+  if(!pPr){pPr=doc.createElementNS(W,'w:pPr');p.insertBefore(pPr,p.firstChild);}
+  let spacing=[...pPr.childNodes].find(n=>n.nodeType===1&&n.localName==='spacing');
+  if(!spacing){spacing=doc.createElementNS(W,'w:spacing');pPr.append(spacing);}
+  spacing.setAttributeNS(W,'w:after','50');spacing.setAttributeNS(W,'w:line','240');spacing.setAttributeNS(W,'w:lineRule','auto');
+  const label=p.textContent.trim();
+  if(['Unterschrift Sorgeberechtigte(r):','Mit freundlichem Gruß','Herr Hallbauer','Praxisberater','82. Oberschule','Korolenkostraße','Tel. 0151/'].some(prefix=>label.startsWith(prefix))){
+   for(const r of [...p.getElementsByTagNameNS(W,'r')]){
+    let rPr=[...r.childNodes].find(n=>n.nodeType===1&&n.localName==='rPr');
+    if(!rPr){rPr=doc.createElementNS(W,'w:rPr');r.insertBefore(rPr,r.firstChild);}
+    let fonts=[...rPr.childNodes].find(n=>n.nodeType===1&&n.localName==='rFonts');
+    if(!fonts){fonts=doc.createElementNS(W,'w:rFonts');rPr.insertBefore(fonts,rPr.firstChild);}
+    for(const key of ['ascii','hAnsi','eastAsia','cs'])fonts.setAttributeNS(W,'w:'+key,'Arial');
+    let size=[...rPr.childNodes].find(n=>n.nodeType===1&&n.localName==='sz');
+    if(!size){size=doc.createElementNS(W,'w:sz');rPr.append(size);}
+    size.setAttributeNS(W,'w:val','22');
+    let sizeCs=[...rPr.childNodes].find(n=>n.nodeType===1&&n.localName==='szCs');
+    if(!sizeCs){sizeCs=doc.createElementNS(W,'w:szCs');rPr.append(sizeCs);}
+    sizeCs.setAttributeNS(W,'w:val','22');
+   }
+  }
+  if(label.includes('…………………………………………')){
+   const texts=[...p.getElementsByTagNameNS(W,'t')];
+   if(texts.length>1)texts[1].textContent='…'.repeat(60);
+   if(texts.length>2)for(let i=2;i<texts.length;i++)texts[i].textContent='';
+  }
+ }
+}
 async function consentDocx(d,people,templateBytes){
  const zip=await Z.loadAsync(templateBytes),part=zip.file('word/document.xml');
  if(!part)throw Error('Einverständnisvorlage ohne Word-Dokument.');
@@ -531,6 +581,7 @@ async function consentDocx(d,people,templateBytes){
  if(doc.querySelector('parsererror'))throw Error('Einverständnisvorlage ist nicht lesbar.');
  const W='http://schemas.openxmlformats.org/wordprocessingml/2006/main',body=doc.getElementsByTagNameNS(W,'body')[0];
  if(!body)throw Error('Word-Vorlage enthält keinen Dokumentkörper.');
+ prepareConsentLayout(doc,body);
  const elements=[...body.childNodes].filter(n=>n.nodeType===1),sectPr=elements.find(n=>n.localName==='sectPr'),source=elements.filter(n=>n!==sectPr);
  if(!source.some(n=>n.localName==='p'&&n.textContent.includes('{{EVENT_TITLE}}')))throw Error('Die Einverständnisvorlage hat nicht die erwarteten Platzhalter.');
  const list=people?.length?people:[null],newBody=doc.createElementNS(W,'w:body');
