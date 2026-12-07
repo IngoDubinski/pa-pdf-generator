@@ -619,17 +619,18 @@ async function generate(){if(busy)return;
  const zip=new Z(),folder='BE '+clean(d.company)+' '+d.date.slice(0,4)+'/';
  if(chosen.has('antrag')){zip.file(folder+'01 Antrag Schulleitung.docx',await schoolDoc(d,students));zip.file(folder+'02 Teilnehmerliste.docx',await appendixDoc(d,students));}
  if(chosen.has('feedback')){zip.file(folder+'03 TN-Liste mit Feedback.xlsx',await feedbackXlsx(d,students));zip.file(folder+'04 TN-Liste mit Feedback.pdf',await feedbackPdf(d,students));}
- if(chosen.has('consent')||chosen.has('consentSeries')){
+ if(chosen.has('consent')||chosen.has('consentWord')||chosen.has('consentSeries')){
   const templateBytes=await loadConsentTemplate();
   if(chosen.has('consent'))zip.file(folder+'05 Blanko Einverständniserklärung '+clean(d.company)+' '+consentShortDate(d.date)+'.pdf',await consentPdf(d,templateBytes));
-  if(chosen.has('consentSeries'))zip.file(folder+'06 Einverständniszettel Serienbrief.docx',await consentDocx(d,students,templateBytes));
+  if(chosen.has('consentWord'))zip.file(folder+'06 Blanko Einverständniserklärung '+clean(d.company)+' '+consentShortDate(d.date)+'.docx',await consentDocx(d,[null],templateBytes));
+  if(chosen.has('consentSeries'))zip.file(folder+'07 Einverständniszettel Serienbrief.docx',await consentDocx(d,students,templateBytes));
  }
- if(chosen.has('emailTxt'))zip.file(folder+'07 E-Mail-Versandtext '+clean(d.company)+' '+consentShortDate(d.date)+'.txt',consentEmailText(d,students));
+ if(chosen.has('emailTxt'))zip.file(folder+'08 E-Mail-Versandtext '+clean(d.company)+' '+consentShortDate(d.date)+'.txt',consentEmailText(d,students));
  zip.file(folder+'Veranstaltung.json',JSON.stringify({version:2,event:d,selected:[...selected].map(i=>studentKey(roster[i])),evReceived:[...evReceived].map(i=>studentKey(roster[i])),emails:roster.filter(st=>st.emails?.length).map(st=>({key:studentKey(st),emails:st.emails}))},null,2));
- const readme=['Bearbeitbare Unterlagen: Word-Dokumente sowie Feedbackliste (Excel und PDF).','Die amtliche Schulleitungsvorlage bleibt in ihrem Originalaufbau erhalten.','Die Blanko-Einverständniserklärung wird als PDF ausgegeben; der personalisierte Serienbrief enthält eine A4-Seite je ausgewähltem Schüler.','Die TXT-Datei enthält erkannte E-Mail-Adressen aus dem Microsoft-Forms-Import und einen vorbereiteten Nachrichtentext.','Die Teilnehmerliste enthält den Bearbeitungsstand mit Datum und Uhrzeit in der Fußzeile.','Druck: Word/LibreOffice beziehungsweise Excel öffnen, vor dem Ausdruck prüfen und dort ausdrucken.'];
+ const readme=['Bearbeitbare Unterlagen: Word-Dokumente sowie Feedbackliste (Excel und PDF).','Die amtliche Schulleitungsvorlage bleibt in ihrem Originalaufbau erhalten.','Die Blanko-Einverständniserklärung wird als PDF und DOCX ausgegeben; der personalisierte Serienbrief enthält eine A4-Seite je ausgewähltem Schüler.','Die TXT-Datei enthält erkannte E-Mail-Adressen aus dem Microsoft-Forms-Import und einen vorbereiteten Nachrichtentext.','Die Teilnehmerliste enthält den Bearbeitungsstand mit Datum und Uhrzeit in der Fußzeile.','Druck: Word/LibreOffice beziehungsweise Excel öffnen, vor dem Ausdruck prüfen und dort ausdrucken.'];
  zip.file(folder+'BITTE LESEN.txt',readme.join('\n')+'\n');
  const blob=await zip.generateAsync({type:'blob'});download(blob,clean('BE '+d.company+' '+d.date.slice(0,4))+'.zip','application/zip');
- const made=[];if(chosen.has('antrag'))made.push('Schulleitungsantrag und Teilnehmerliste');if(chosen.has('feedback'))made.push('Feedbackliste');if(chosen.has('consent'))made.push('Blanko-EV als PDF');if(chosen.has('consentSeries'))made.push('Serienbrief mit '+students.length+' Einzelseiten');if(chosen.has('emailTxt'))made.push('E-Mail-TXT mit '+new Set(students.flatMap(st=>st.emails||[])).size+' Adressen');
+ const made=[];if(chosen.has('antrag'))made.push('Schulleitungsantrag und Teilnehmerliste');if(chosen.has('feedback'))made.push('Feedbackliste');if(chosen.has('consent'))made.push('Blanko-EV als PDF');if(chosen.has('consentWord'))made.push('Blanko-EV als DOCX');if(chosen.has('consentSeries'))made.push('Serienbrief mit '+students.length+' Einzelseiten');if(chosen.has('emailTxt'))made.push('E-Mail-TXT mit '+new Set(students.flatMap(st=>st.emails||[])).size+' Adressen');
  $('status').textContent='Fertig: '+made.join(', ')+'. Alle Dateien liegen im ZIP.';
  }catch(e){console.error(e);$('status').textContent='Erstellung fehlgeschlagen: '+e.message;}finally{busy=false;$('generate').disabled=false;}
 }
