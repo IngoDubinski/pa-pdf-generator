@@ -13,7 +13,7 @@ function normClass(x){return String(x||'').trim().replace(/^([0-9]+)([a-z])$/i,(
 function getNameParts(value){if(value&&typeof value==='object'){const first=String(value.firstName||'').trim(),last=String(value.lastName||'').trim();if(first||last)return [first,last];value=value.name;}const a=String(value||'').trim().split(/\s+/).filter(Boolean);return a.length<2?['',a[0]||'']:[a.slice(0,-1).join(' '),a.at(-1)];}
 function compareStudents(a,b){const cs=normClass(a.cls).localeCompare(normClass(b.cls),'de',{numeric:true,sensitivity:'base'});if(cs)return cs;const an=getNameParts(a),bn=getNameParts(b);return an[1].localeCompare(bn[1],'de',{sensitivity:'base'})||an[0].localeCompare(bn[0],'de',{sensitivity:'base'});}
 function got(){return roster.filter((x,i)=>selected.has(i)).sort(compareStudents).map(x=>({...x,cls:normClass(x.cls)}));}
-const studentKey=st=>normClass(st.cls)+'|'+st.name.trim().toLocaleLowerCase('de');
+const studentKey=st=>normClass(st.cls)+'|'+String(st.name||[st.firstName,st.lastName].filter(Boolean).join(' ')).trim().replace(/\s+/g,' ').toLocaleLowerCase('de');
 function selectedStatus(){const n=selected.size,c=+val('capacity');$('selection').textContent=`${n} Schüler ausgewählt${c?' · '+Math.max(0,c-n)+' von '+c+' Plätzen frei':''}${c&&n>c?' · ACHTUNG: Kapazität überschritten':''}`;
  const received=[...selected].filter(i=>evReceived.has(i)).length;
  $('evSummary').textContent=`Einverständniserklärungen erhalten: ${received} von ${n} · Offen: ${n-received}`;
@@ -25,6 +25,8 @@ function applySaved(){if(!pendingSaved||!roster.length)return;
  $('status').textContent=`Veranstaltung geladen: ${selected.size} zugeordnete Teilnehmer, ${evReceived.size} EV-Häkchen. Bitte Schülerliste prüfen.`;
  pendingSaved=null;
 }
+function refreshClassFilter(){const classes=[...new Set(roster.map(x=>normClass(x.cls)))].sort((a,b)=>a.localeCompare(b,'de',{numeric:true}));$('classFilter').replaceChildren(new Option('Alle Klassen',''),...classes.map(x=>new Option(x,x)));return classes;}
+function cleanStudent(st){if(!st||typeof st!=='object')return null;const cls=normClass(st.cls);let first=String(st.firstName||'').trim().replace(/\s+/g,' '),last=String(st.lastName||'').trim().replace(/\s+/g,' '),name=String(st.name||[first,last].filter(Boolean).join(' ')).trim().replace(/\s+/g,' ');if(!first||!last){const p=getNameParts(name);if(!first)first=p[0];if(!last)last=p[1];}name=[first,last].filter(Boolean).join(' ')||name;if(!cls||!name)return null;const emails=[...new Set((Array.isArray(st.emails)?st.emails:[]).map(x=>String(x||'').trim().toLowerCase()).filter(x=>/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(x)))];return {cls,name,firstName:first,lastName:last,emails,origin:String(st.origin||'')};}
 
 async function parseFormsExcel(file){
  const zip=await Z.loadAsync(file);
@@ -83,7 +85,7 @@ async function parseFormsExcel(file){
    const parts=getNameParts(full);if(!first)first=parts[0];if(!last)last=parts[1];
   }
   if(!first||!last||!klass){incomplete++;continue;}
-  const name=first+' '+last,key=[klass,first,last].map(x=>String(x).trim().toLocaleLowerCase('de')).join('|');
+  first=first.replace(/\s+/g,' ').trim();last=last.replace(/\s+/g,' ').trim();const name=first+' '+last,key=studentKey({cls:klass,name});
   const rowEmails=[...new Set(emailColumns.flatMap(col=>(get(row,col.index).match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi)||[]).map(x=>x.toLowerCase())))];
   if(byKey.has(key)){duplicates++;const existing=byKey.get(key);existing.emails=[...new Set([...(existing.emails||[]),...rowEmails])];continue;}
   const student={cls:klass,name,firstName:first,lastName:last,emails:[...new Set(rowEmails)],origin:'Microsoft Forms'};
@@ -104,31 +106,46 @@ function render(){const filter=val('classFilter'),q=val('search').toLowerCase(),
 $('excel').addEventListener('change',async()=>{const file=$('excel').files[0];if(!file)return;try{const r=await EPCore.excel(file);roster=r.students.map(x=>({...x,cls:normClass(x.cls)})).sort(compareStudents);selected.clear();evReceived.clear();applySaved();const classes=[...new Set(roster.map(x=>x.cls))].sort();$('classFilter').replaceChildren(new Option('Alle Klassen',''),...classes.map(x=>new Option(x,x)));$('excelStatus').textContent=`${roster.length} Schüler aus ${classes.length} Klassen. `+(r.warnings.length?r.warnings.slice(0,3).join(' · '):'');render();}catch(e){roster=[];selected.clear();evReceived.clear();render();$('excelStatus').textContent='Importfehler: '+e.message;}});
 $('formsExcel').addEventListener('change',async()=>{
  const file=$('formsExcel').files[0];if(!file)return;
- if(roster.length&&!confirm('Die bisher eingelesene Schülerliste wird durch die Excel-Forms-Anmeldungen ersetzt. Fortfahren?')){$('formsExcel').value='';return;}
- $('formsStatus').textContent='Excel-Forms-Liste wird lokal eingelesen …';
+ if(roster.length&&!confirm('Die Forms-Anmeldungen werden mit der vorhandenen Teilnehmerliste abgeglichen. Bereits vorhandene Schüler werden aktualisiert, neue ergänzt. Auswahl und EV-Häkchen bleiben erhalten. Fortfahren?')){$('formsExcel').value='';return;}
+ $('formsStatus').textContent='Excel-Forms-Liste wird lokal eingelesen und abgeglichen …';
  try{
   const result=await parseFormsExcel(file);
-  roster=result.students.sort(compareStudents);selected.clear();evReceived.clear();pendingSaved=null;
-  roster.forEach((student,index)=>selected.add(index));
-  const classes=[...new Set(roster.map(x=>x.cls))].sort((a,b)=>a.localeCompare(b,'de',{numeric:true}));
-  $('classFilter').replaceChildren(new Option('Alle Klassen',''),...classes.map(x=>new Option(x,x)));
-  $('search').value='';
-  render();
+  const selectedKeys=new Set([...selected].map(i=>roster[i]).filter(Boolean).map(studentKey));
+  const receivedKeys=new Set([...evReceived].map(i=>roster[i]).filter(Boolean).map(studentKey));
+  if(pendingSaved){
+   for(const k of pendingSaved.selected||[])selectedKeys.add(k);
+   for(const k of pendingSaved.evReceived||[])receivedKeys.add(k);
+   const oldEmails=new Map((pendingSaved.emails||[]).map(x=>[x.key,x.emails||[]]));
+   result.students.forEach(st=>{const saved=oldEmails.get(studentKey(st));if(!(st.emails||[]).length&&saved?.length)st.emails=saved;});
+   pendingSaved=null;
+  }
+  const merged=new Map(roster.map(st=>[studentKey(st),{...st,cls:normClass(st.cls)}]));
+  let added=0,updated=0;
+  for(const incoming of result.students){
+   const key=studentKey(incoming),old=merged.get(key);
+   if(old){merged.set(key,{...old,...incoming,emails:incoming.emails?.length?incoming.emails:(old.emails||[]),origin:'Microsoft Forms'});updated++;}
+   else{merged.set(key,{...incoming});selectedKeys.add(key);added++;}
+  }
+  roster=[...merged.values()].sort(compareStudents);
+  selected.clear();evReceived.clear();
+  roster.forEach((st,index)=>{const key=studentKey(st);if(selectedKeys.has(key))selected.add(index);if(receivedKeys.has(key))evReceived.add(index);});
+  const classes=refreshClassFilter();$('search').value='';render();
   const summary=classes.map(cls=>cls+': '+roster.filter(x=>x.cls===cls).length).join(' · ');
-  $('formsStatus').textContent=roster.length+' Anmeldungen übernommen aus '+classes.length+' Klassen ('+summary+'). Alle '+roster.length+' Schüler sind ausgewählt.'+
-   (result.duplicates?' '+result.duplicates+' doppelte Anmeldung(en) wurden übersprungen.':'')+
+  $('formsStatus').textContent=result.students.length+' eindeutige Forms-Anmeldungen abgeglichen: '+added+' neu ergänzt, '+updated+' bereits vorhandene aktualisiert. Insgesamt '+roster.length+' Teilnehmer ('+summary+'). '+selected.size+' ausgewählt; vorhandene EV-Häkchen blieben erhalten.'+
+   (result.duplicates?' '+result.duplicates+' doppelte Anmeldung(en) innerhalb des Exports wurden übersprungen.':'')+
    (result.incomplete?' '+result.incomplete+' unvollständige Zeile(n) wurden übersprungen.':'')+
    (result.emailColumnFound?(result.emailCount?' '+result.emailCount+' eindeutige E-Mail-Adresse(n) aus '+result.emailHeaders.join(', ')+' erfasst.':' E-Mail-Spalte(n) erkannt ('+result.emailHeaders.join(', ')+'), aber keine gültigen Adressen gefunden.'):' Keine passende E-Mail-Spalte erkannt.');
-  $('excelStatus').textContent='Forms-Import: '+roster.length+' Teilnehmende aus '+classes.length+' Klassen. Alle Anmeldungen ausgewählt.';
-  $('status').textContent='Forms-Import abgeschlossen: '+roster.length+' Teilnehmende. Bitte Veranstaltung und Auswahl prüfen.';
+  $('excelStatus').textContent='Forms-Abgleich: '+added+' neu, '+updated+' aktualisiert. Insgesamt '+roster.length+' Teilnehmende aus '+classes.length+' Klassen.';
+  $('status').textContent='Forms-Abgleich abgeschlossen. Teilnehmerliste und Auswahl bitte prüfen.';
  }catch(e){$('formsStatus').textContent='Importfehler: '+e.message;}
 });
 $('classFilter').onchange=render;$('search').oninput=render;
 for(const [id,on] of [['all',true],['none',false]])$(id).onclick=()=>{const f=val('classFilter'),q=val('search').toLowerCase();roster.forEach((s,i)=>{if((!f||s.cls===f)&&(!q||s.name.toLowerCase().includes(q)))on?selected.add(i):selected.delete(i);});render();};
 function download(content,name,type='application/octet-stream'){const u=URL.createObjectURL(new Blob([content],{type}));const a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);}
-$('saveProject').onclick=()=>{const payload={version:2,event:data(),selected:[...selected].map(i=>studentKey(roster[i])),evReceived:[...evReceived].map(i=>studentKey(roster[i])),emails:roster.filter(st=>st.emails?.length).map(st=>({key:studentKey(st),emails:st.emails}))};download(JSON.stringify(payload,null,2),clean(val('company')||'BE')+' Veranstaltung.json','application/json');$('status').textContent='Veranstaltung einschließlich Teilnehmerauswahl und EV-Rücklauf gespeichert.';};
-$('loadProject').onchange=async()=>{const f=$('loadProject').files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(![1,2].includes(j.version)||!j.event||typeof j.event!=='object')throw Error('Unbekanntes Veranstaltungsformat');for(const id of FIELDS)if(typeof j.event[id]==='string')$(id).value=j.event[id];pendingSaved=j.version===2?{selected:Array.isArray(j.selected)?j.selected:[],evReceived:Array.isArray(j.evReceived)?j.evReceived:[],emails:Array.isArray(j.emails)?j.emails:[]}:null;
- if(roster.length)applySaved();else $('status').textContent='Veranstaltungsdaten geladen. Bitte die passende Excel-Schülerliste einlesen, damit Teilnehmer und EV-Häkchen zugeordnet werden.';
+$('saveProject').onclick=()=>{const payload={version:3,event:data(),roster:roster.map(st=>({cls:normClass(st.cls),name:st.name,firstName:st.firstName||'',lastName:st.lastName||'',emails:[...(st.emails||[])],origin:st.origin||''})),selected:[...selected].map(i=>studentKey(roster[i])).filter(Boolean),evReceived:[...evReceived].map(i=>studentKey(roster[i])).filter(Boolean)};download(JSON.stringify(payload,null,2),clean(val('company')||'BE')+' Veranstaltung.json','application/json');$('status').textContent='Veranstaltung mit vollständiger Teilnehmerliste, Klassen, E-Mail-Adressen, Auswahl und EV-Rücklauf gespeichert.';};
+$('loadProject').onchange=async()=>{const f=$('loadProject').files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(![1,2,3].includes(j.version)||!j.event||typeof j.event!=='object')throw Error('Unbekanntes Veranstaltungsformat');for(const id of FIELDS)if(typeof j.event[id]==='string')$(id).value=j.event[id];
+ if(j.version===3){if(!Array.isArray(j.roster))throw Error('Die gespeicherte Teilnehmerliste fehlt.');const unique=new Map();j.roster.map(cleanStudent).filter(Boolean).forEach(st=>{const key=studentKey(st),old=unique.get(key);unique.set(key,old?{...old,emails:[...new Set([...(old.emails||[]),...(st.emails||[])])]}:st);});roster=[...unique.values()].sort(compareStudents);const selectedKeys=new Set(Array.isArray(j.selected)?j.selected:roster.map(studentKey)),receivedKeys=new Set(Array.isArray(j.evReceived)?j.evReceived:[]);selected.clear();evReceived.clear();roster.forEach((st,index)=>{const key=studentKey(st);if(selectedKeys.has(key))selected.add(index);if(receivedKeys.has(key))evReceived.add(index);});pendingSaved=null;const classes=refreshClassFilter();$('search').value='';render();$('excelStatus').textContent='JSON-Teilnehmerliste: '+roster.length+' Schüler aus '+classes.length+' Klassen geladen.';$('status').textContent='Veranstaltung einschließlich vollständiger Teilnehmerliste und E-Mail-Adressen geladen. Ein erneuter Excel-Import ist nicht nötig.';
+ }else{pendingSaved=j.version===2?{selected:Array.isArray(j.selected)?j.selected:[],evReceived:Array.isArray(j.evReceived)?j.evReceived:[],emails:Array.isArray(j.emails)?j.emails:[]}:null;if(roster.length)applySaved();else $('status').textContent='Veranstaltungsdaten geladen. Für dieses ältere JSON-Format bitte die passende Excel-Schülerliste einlesen, damit Teilnehmer und EV-Häkchen zugeordnet werden.';}
  selectedStatus();}catch(e){$('status').textContent='Datei konnte nicht geladen werden: '+e.message;}};
 // DOCX: in sich geschlossenes, mit Word/LibreOffice bearbeitbares OOXML. Kein Cloud-Dienst.
 const wP=(str,bold=false)=>`<w:p><w:pPr><w:spacing w:after="120"/></w:pPr><w:r>${bold?'<w:rPr><w:b/></w:rPr>':''}<w:t xml:space="preserve">${esc(str)}</w:t></w:r></w:p>`;
