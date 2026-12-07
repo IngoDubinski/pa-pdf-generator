@@ -83,7 +83,7 @@ async function parseFormsExcel(file){
   }
   if(!first||!last||!klass){incomplete++;continue;}
   const name=first+' '+last,key=[klass,first,last].map(x=>String(x).trim().toLocaleLowerCase('de')).join('|');
-  const rowEmails=emailCol<0?[]:get(row,emailCol).split(/[;,]/).map(x=>x.trim()).filter(x=>/^[^\\s@,;]+@[^\\s@,;]+\\.[^\\s@,;]+$/.test(x));
+  const rowEmails=emailCol<0?[]:get(row,emailCol).split(/[;,]/).map(x=>x.trim()).filter(x=>/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(x));
   if(byKey.has(key)){duplicates++;const existing=byKey.get(key);existing.emails=[...new Set([...(existing.emails||[]),...rowEmails])];continue;}
   const student={cls:klass,name,firstName:first,lastName:last,emails:[...new Set(rowEmails)],origin:'Microsoft Forms'};
   students.push(student);byKey.set(key,student);
