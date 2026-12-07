@@ -155,6 +155,7 @@ function setCell(tc,text){if(!tc)return;const ts=[...tc.getElementsByTagNameNS('
 function tableCells(row){return [...row.childNodes].filter(e=>e.localName==='tc');}
 function setAt(table,ri,ci,text){const rows=[...table.childNodes].filter(x=>x.localName==='tr'),cells=tableCells(rows[ri]);if(!cells[ci])throw Error('Die Exkursionsantrag-Vorlage hat eine unerwartete Tabellenstruktur.');setCell(cells[ci],text);}
 function desc(d){return `Betriebserkundung ${d.company}`;}
+function lernSaxText(d,students){const names=students.map(st=>normClass(st.cls)+' '+st.name).join('\n');return [`Betriebserkundung ${d.company||'TITEL'}`,`Treff: ${d.meettime||'TREFFZEIT'} an der Schultür`,'Begleitung durch Praxisberater',`Veranstaltung von ${d.from||'UHRZEIT'} bis ${d.to||'UHRZEIT'}`,`Adresse: ${d.address||'ADRESSE'}`,'','Folgende SuS sind angemeldet:','',names,'','Zustimmung der Eltern liegt vor. Falls keine Freistellung vom Unterricht möglich ist, bitte um kurze Info. Viele Grüße, Ralf'].join('\n');}
 async function schoolDoc(d,students){
  let templateBytes=null;
  const hosted=await fetch('Vorlagen/BE/Antrag%20Schulleitung%20Betriebserkundung.docx',{cache:'no-cache'});
@@ -629,7 +630,7 @@ async function generate(){if(busy)return;
  const d=data(),students=got(),chosen=new Set([...document.querySelectorAll('[data-doc]:checked')].map(x=>x.dataset.doc));
  if(!d.company||!d.date){$('status').textContent='Bitte Firma und Datum eingeben.';return;}
  if(!chosen.size){$('status').textContent='Bitte mindestens ein Dokument auswählen.';return;}
- const needsStudents=chosen.has('antrag')||chosen.has('feedback')||chosen.has('consentSeries');
+ const needsStudents=chosen.has('antrag')||chosen.has('feedback')||chosen.has('consentSeries')||chosen.has('lernSaxTxt');
  if(needsStudents&&!students.length){$('status').textContent='Bitte zuerst Schüler aus Excel auswählen.';return;}
  if(+d.capacity&&students.length>+d.capacity&&!confirm(`Es sind ${students.length} Schüler gewählt, aber nur ${d.capacity} Plätze vorhanden. Trotzdem fortfahren?`))return;
  busy=true;$('generate').disabled=true;$('status').textContent='Originalvorlagen werden lokal mit den gewählten Angaben ausgefüllt …';
@@ -644,11 +645,12 @@ async function generate(){if(busy)return;
   if(chosen.has('consentSeries'))zip.file(folder+'07 Einverständniszettel Serienbrief.docx',await consentDocx(d,students,templateBytes));
  }
  if(chosen.has('emailTxt'))zip.file(folder+'08 E-Mail-Versandtext '+clean(d.company)+' '+consentShortDate(d.date)+'.txt',consentEmailText(d,students));
- zip.file(folder+'Veranstaltung.json',JSON.stringify({version:2,event:d,selected:[...selected].map(i=>studentKey(roster[i])),evReceived:[...evReceived].map(i=>studentKey(roster[i])),emails:roster.filter(st=>st.emails?.length).map(st=>({key:studentKey(st),emails:st.emails}))},null,2));
- const readme=['Bearbeitbare Unterlagen: Word-Dokumente sowie Feedbackliste (Excel und PDF).','Die amtliche Schulleitungsvorlage bleibt in ihrem Originalaufbau erhalten.','Die Blanko-Einverständniserklärung wird als PDF und DOCX ausgegeben; der personalisierte Serienbrief enthält eine A4-Seite je ausgewähltem Schüler.','Die TXT-Datei enthält erkannte E-Mail-Adressen aus dem Microsoft-Forms-Import und einen vorbereiteten Nachrichtentext.','Die Teilnehmerliste enthält den Bearbeitungsstand mit Datum und Uhrzeit in der Fußzeile.','Druck: Word/LibreOffice beziehungsweise Excel öffnen, vor dem Ausdruck prüfen und dort ausdrucken.'];
+ if(chosen.has('lernSaxTxt'))zip.file(folder+'09 Eintrag Lernsax.txt',lernSaxText(d,students));
+ zip.file(folder+'Veranstaltung.json',JSON.stringify({version:3,event:d,roster:roster.map(st=>({cls:normClass(st.cls),name:st.name,firstName:st.firstName||'',lastName:st.lastName||'',emails:[...(st.emails||[])],origin:st.origin||''})),selected:[...selected].map(i=>studentKey(roster[i])).filter(Boolean),evReceived:[...evReceived].map(i=>studentKey(roster[i])).filter(Boolean)},null,2));
+ const readme=['Bearbeitbare Unterlagen: Word-Dokumente sowie Feedbackliste (Excel und PDF).','Die amtliche Schulleitungsvorlage bleibt in ihrem Originalaufbau erhalten.','Die Blanko-Einverständniserklärung wird als PDF und DOCX ausgegeben; der personalisierte Serienbrief enthält eine A4-Seite je ausgewähltem Schüler.','Die E-Mail-TXT enthält erkannte Adressen aus dem Microsoft-Forms-Import und einen vorbereiteten Nachrichtentext.','Die Datei „Eintrag Lernsax.txt“ enthält den vorbereiteten LernSax-Eintrag mit den ausgewählten Schülern.','Die Veranstaltung.json enthält die vollständige Teilnehmerliste inklusive Klassen und E-Mail-Adressen.','Die Teilnehmerliste enthält den Bearbeitungsstand mit Datum und Uhrzeit in der Fußzeile.','Druck: Word/LibreOffice beziehungsweise Excel öffnen, vor dem Ausdruck prüfen und dort ausdrucken.'];
  zip.file(folder+'BITTE LESEN.txt',readme.join('\n')+'\n');
  const blob=await zip.generateAsync({type:'blob'});download(blob,clean('BE '+d.company+' '+d.date.slice(0,4))+'.zip','application/zip');
- const made=[];if(chosen.has('antrag'))made.push('Schulleitungsantrag und Teilnehmerliste');if(chosen.has('feedback'))made.push('Feedbackliste');if(chosen.has('consent'))made.push('Blanko-EV als PDF');if(chosen.has('consentWord'))made.push('Blanko-EV als DOCX');if(chosen.has('consentSeries'))made.push('Serienbrief mit '+students.length+' Einzelseiten');if(chosen.has('emailTxt'))made.push('E-Mail-TXT mit '+new Set(students.flatMap(st=>st.emails||[])).size+' Adressen');
+ const made=[];if(chosen.has('antrag'))made.push('Schulleitungsantrag und Teilnehmerliste');if(chosen.has('feedback'))made.push('Feedbackliste');if(chosen.has('consent'))made.push('Blanko-EV als PDF');if(chosen.has('consentWord'))made.push('Blanko-EV als DOCX');if(chosen.has('consentSeries'))made.push('Serienbrief mit '+students.length+' Einzelseiten');if(chosen.has('emailTxt'))made.push('E-Mail-TXT mit '+new Set(students.flatMap(st=>st.emails||[])).size+' Adressen');if(chosen.has('lernSaxTxt'))made.push('Eintrag Lernsax-TXT');
  $('status').textContent='Fertig: '+made.join(', ')+'. Alle Dateien liegen im ZIP.';
  }catch(e){console.error(e);$('status').textContent='Erstellung fehlgeschlagen: '+e.message;}finally{busy=false;$('generate').disabled=false;}
 }
