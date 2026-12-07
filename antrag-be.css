@@ -20,3 +20,6 @@
 .be-forms-import #formsStatus{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.92em;margin:10px 0 0}
 html[data-theme="dark"] .be-forms-import{border-color:#617b99}
 html[data-theme="dark"] .be-forms-import input[type=file]{background:#26374a;color:#f2f6ff;border-color:#617b99}
+
+/* Das Logo-Statusfeld steht unter dem Raster und belegt keine Grid-Spalte. */
+.panel>#logoStatus{margin:8px 0 0}.panel>#logoStatus:empty{display:none}
