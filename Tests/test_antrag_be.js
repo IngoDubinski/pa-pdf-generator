@@ -111,7 +111,7 @@ test('Aushang enthält Berufsfeld, Ausbildungsberufe, Treffpunkt und mindestens 
   assert.match(xml, /Treff: 09:00 Uhr Vor-Ort/);
   assert.match(xml, /Zustimmung der Eltern liegt vor/);
   assert.equal((xml.match(/<w:tr>/g) || []).length, 16);
-  assert.ok(xml.indexOf('Zoe Beispiel') < xml.indexOf('Anna Muster'));
+  assert.ok(xml.indexOf('Zoe</w:t>') < xml.indexOf('Anna</w:t>'));
 });
 
 test('Veranstaltungs-JSON v4 speichert die vollständige Veranstaltung und Teilnehmerliste', () => {
