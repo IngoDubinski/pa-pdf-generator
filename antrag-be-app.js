@@ -241,7 +241,7 @@ async function schoolDoc(d,students){
   24:'Interessierte Schüler aus '+(classes.length===1?'Klasse ':'Klassen ')+classes.join(', ')+' (siehe Teilnehmeranlage)',
   27:String(students.length),
   39:'',
-  44:'',47:'',49:'',52:'',
+  44:'',47:'',48:'',49:'',52:'',
   73:shortDate(d.date).slice(0,6),75:d.meettime||d.from,78:d.meeting||'Schuleingang',
   80:shortDate(d.returnDate||d.date).slice(0,6),82:d.returnTime||d.to,85:d.returnPlace||'',
   92:d.pedagogical||'Kennenlernen von Berufsfeldern und Ausbildungsberufen durch eine Betriebserkundung',
