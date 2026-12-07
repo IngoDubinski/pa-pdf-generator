@@ -69,9 +69,9 @@ async function parseFormsExcel(file){
  for(const [i,value] of Object.entries(parsed[0].cells))headers[headerKey(value)]=Number(i);
  const find=(...names)=>{for(const name of names){const i=headers[headerKey(name)];if(i!==undefined)return i;}return -1;};
  const firstCol=find('Vorname'),lastCol=find('Nachname'),classCol=find('Klasse'),fullCol=find('Name');
- const emailColumns=Object.entries(headers)
-  .filter(([key])=>/(email|mailadresse|mailkontakt|kontaktmail|elternmail|parentemail)/.test(key))
-  .map(([key,index])=>({key,index:Number(index),header:String(parsed[0].cells[index]||'')}));
+ const emailColumns=Object.entries(parsed[0].cells)
+  .filter(([index,value])=>/(email|mailadresse|mailkontakt|kontaktmail|elternmail|parentemail)/.test(headerKey(value)))
+  .map(([index,header])=>({index:Number(index),header:String(header||'')}));
  if(classCol<0)throw Error('Die Spalte „Klasse“ fehlt.');
  if((firstCol<0||lastCol<0)&&fullCol<0)throw Error('Es fehlen „Vorname“ und „Nachname“ (alternativ „Name“).');
  const get=(row,index)=>index<0?'':String(row.cells[index]??'').trim();
