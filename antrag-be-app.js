@@ -69,8 +69,9 @@ async function parseFormsExcel(file){
  for(const [i,value] of Object.entries(parsed[0].cells))headers[headerKey(value)]=Number(i);
  const find=(...names)=>{for(const name of names){const i=headers[headerKey(name)];if(i!==undefined)return i;}return -1;};
  const firstCol=find('Vorname'),lastCol=find('Nachname'),classCol=find('Klasse'),fullCol=find('Name');
- const emailHeader=Object.entries(headers).find(([key])=>key.includes('email')||key.includes('mailadresse'));
- const emailCol=emailHeader?emailHeader[1]:-1;
+ const emailColumns=Object.entries(headers)
+  .filter(([key])=>/(email|mailadresse|mailkontakt|kontaktmail|elternmail|parentemail)/.test(key))
+  .map(([key,index])=>({key,index:Number(index),header:String(parsed[0].cells[index]||'')}));
  if(classCol<0)throw Error('Die Spalte „Klasse“ fehlt.');
  if((firstCol<0||lastCol<0)&&fullCol<0)throw Error('Es fehlen „Vorname“ und „Nachname“ (alternativ „Name“).');
  const get=(row,index)=>index<0?'':String(row.cells[index]??'').trim();
@@ -83,14 +84,14 @@ async function parseFormsExcel(file){
   }
   if(!first||!last||!klass){incomplete++;continue;}
   const name=first+' '+last,key=[klass,first,last].map(x=>String(x).trim().toLocaleLowerCase('de')).join('|');
-  const rowEmails=emailCol<0?[]:get(row,emailCol).split(/[;,]/).map(x=>x.trim()).filter(x=>/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(x));
+  const rowEmails=[...new Set(emailColumns.flatMap(col=>(get(row,col.index).match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi)||[]).map(x=>x.toLowerCase())))];
   if(byKey.has(key)){duplicates++;const existing=byKey.get(key);existing.emails=[...new Set([...(existing.emails||[]),...rowEmails])];continue;}
   const student={cls:klass,name,firstName:first,lastName:last,emails:[...new Set(rowEmails)],origin:'Microsoft Forms'};
   students.push(student);byKey.set(key,student);
  }
  if(!students.length)throw Error('Keine vollständigen Anmeldungen gefunden. Bitte die Spalten Vorname, Nachname und Klasse prüfen.');
  const emailCount=new Set(students.flatMap(x=>x.emails||[])).size;
- return {students,duplicates,incomplete,empty,emailColumnFound:emailCol>=0,emailCount};
+ return {students,duplicates,incomplete,empty,emailColumnFound:emailColumns.length>0,emailCount,emailHeaders:emailColumns.map(x=>x.header)};
 }
 
 function render(){const filter=val('classFilter'),q=val('search').toLowerCase(),target=$('students');target.replaceChildren();let visible=0;
@@ -117,7 +118,7 @@ $('formsExcel').addEventListener('change',async()=>{
   $('formsStatus').textContent=roster.length+' Anmeldungen übernommen aus '+classes.length+' Klassen ('+summary+'). Alle '+roster.length+' Schüler sind ausgewählt.'+
    (result.duplicates?' '+result.duplicates+' doppelte Anmeldung(en) wurden übersprungen.':'')+
    (result.incomplete?' '+result.incomplete+' unvollständige Zeile(n) wurden übersprungen.':'')+
-   (result.emailColumnFound?' '+result.emailCount+' E-Mail-Adressen erfasst.':' Keine E-Mail-Spalte erkannt.');
+   (result.emailColumnFound?(result.emailCount?' '+result.emailCount+' eindeutige E-Mail-Adresse(n) aus '+result.emailHeaders.join(', ')+' erfasst.':' E-Mail-Spalte(n) erkannt ('+result.emailHeaders.join(', ')+'), aber keine gültigen Adressen gefunden.'):' Keine passende E-Mail-Spalte erkannt.');
   $('excelStatus').textContent='Forms-Import: '+roster.length+' Teilnehmende aus '+classes.length+' Klassen. Alle Anmeldungen ausgewählt.';
   $('status').textContent='Forms-Import abgeschlossen: '+roster.length+' Teilnehmende. Bitte Veranstaltung und Auswahl prüfen.';
  }catch(e){$('formsStatus').textContent='Importfehler: '+e.message;}
@@ -219,12 +220,12 @@ async function appendixDoc(d,students){
  const stamp=pad(now.getDate())+'.'+pad(now.getMonth()+1)+'.'+now.getFullYear()+' '+pad(now.getHours())+':'+pad(now.getMinutes());
  const date=d.date&&d.date.length===10?d.date.slice(8,10)+'.'+d.date.slice(5,7)+'.'+d.date.slice(0,4):'';
  const p=(text,size=22,bold=false,after=120)=>`<w:p><w:pPr><w:spacing w:after="${after}"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:sz w:val="${size}"/>${bold?'<w:b/>':''}</w:rPr><w:t xml:space="preserve">${esc(text)}</w:t></w:r></w:p>`;
- const widths=[1900,3800,3938];
+ const widths=[1000,1500,3500,3638];
  const cell=(text,width,header=false)=>`<w:tc><w:tcPr><w:tcW w:w="${width}" w:type="dxa"/><w:vAlign w:val="center"/>${header?'<w:shd w:val="clear" w:color="auto" w:fill="E7E6E6"/>':''}</w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:sz w:val="20"/>${header?'<w:b/>':''}</w:rPr><w:t xml:space="preserve">${esc(text)}</w:t></w:r></w:p></w:tc>`;
  const makeRow=(values,header=false)=>`<w:tr>${header?'<w:trPr><w:tblHeader/></w:trPr>':''}${values.map((v,i)=>cell(v,widths[i],header)).join('')}</w:tr>`;
  const ordered=[...students].sort(compareStudents);
- const table=`<w:tbl><w:tblPr><w:tblW w:w="9638" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblBorders><w:top w:val="single" w:sz="6" w:color="808080"/><w:left w:val="single" w:sz="6" w:color="808080"/><w:bottom w:val="single" w:sz="6" w:color="808080"/><w:right w:val="single" w:sz="6" w:color="808080"/><w:insideH w:val="single" w:sz="4" w:color="B7B7B7"/><w:insideV w:val="single" w:sz="4" w:color="B7B7B7"/></w:tblBorders><w:tblCellMar><w:top w:w="70" w:type="dxa"/><w:left w:w="100" w:type="dxa"/><w:bottom w:w="70" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${widths.map(w=>`<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>${makeRow(['Klasse','Nachname','Vorname'],true)}${ordered.map(st=>{const [first,last]=getNameParts(st);return makeRow([normClass(st.cls),last,first]);}).join('')}</w:tbl>`;
- const docXml=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>${p('Exkursion',36,true,80)}${p('Betriebserkundung '+d.company,26,true,60)}${p('Datum: '+date,22,false,260)}${table}<w:sectPr><w:footerReference w:type="default" r:id="rIdFooter"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+ const table=`<w:tbl><w:tblPr><w:tblW w:w="9638" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblBorders><w:top w:val="single" w:sz="6" w:color="808080"/><w:left w:val="single" w:sz="6" w:color="808080"/><w:bottom w:val="single" w:sz="6" w:color="808080"/><w:right w:val="single" w:sz="6" w:color="808080"/><w:insideH w:val="single" w:sz="4" w:color="B7B7B7"/><w:insideV w:val="single" w:sz="4" w:color="B7B7B7"/></w:tblBorders><w:tblCellMar><w:top w:w="70" w:type="dxa"/><w:left w:w="100" w:type="dxa"/><w:bottom w:w="70" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${widths.map(w=>`<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>${makeRow(['lfd. Nr.','Klasse','Nachname','Vorname'],true)}${ordered.map((st,index)=>{const [first,last]=getNameParts(st);return makeRow([String(index+1),normClass(st.cls),last,first]);}).join('')}</w:tbl>`;
+ const docXml=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>${p('Exkursion',36,true,80)}${p('Betriebserkundung '+d.company,26,true,60)}${p('Datum: '+date,22,false,180)}${p('Teilnehmer insgesamt: '+ordered.length,22,true,180)}${table}<w:sectPr><w:footerReference w:type="default" r:id="rIdFooter"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`;
  const footerXml=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:pPr><w:pBdr><w:top w:val="single" w:sz="4" w:space="6" w:color="A6A6A6"/></w:pBdr><w:spacing w:before="80" w:after="0"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:sz w:val="18"/></w:rPr><w:t>Bearbeitungsstand: ${stamp}</w:t></w:r></w:p></w:ftr>`;
  const zip=new Z();
  zip.file('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>');
