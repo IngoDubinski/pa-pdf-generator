@@ -8,6 +8,7 @@ const root = require('node:path').resolve(__dirname, '..');
 const html = fs.readFileSync(root + '/antrag-be.html', 'utf8');
 const app = fs.readFileSync(root + '/antrag-be-app.js', 'utf8');
 const layout = fs.readFileSync(root + '/antrag-be-layout.js', 'utf8');
+const css = fs.readFileSync(root + '/antrag-be.css', 'utf8');
 
 function sourceBetween(start, end) {
   const a = app.indexOf(start);
@@ -28,6 +29,10 @@ function getNameParts(value) {
   }
   const bits = String(value || '').trim().split(/\s+/).filter(Boolean);
   return bits.length < 2 ? ['', bits[0] || ''] : [bits.slice(0, -1).join(' '), bits.at(-1)];
+}
+function studentKey(st) {
+  return normClass(st.cls) + '|' + String(st.name || [st.firstName, st.lastName].filter(Boolean).join(' '))
+    .trim().replace(/\s+/g, ' ').toLocaleLowerCase('de');
 }
 function compareStudents(a, b) {
   const c = normClass(a.cls).localeCompare(normClass(b.cls), 'de', { numeric: true, sensitivity: 'base' });
@@ -117,7 +122,31 @@ test('Aushang enthält Berufsfeld, Ausbildungsberufe, Treffpunkt und mindestens 
   assert.match(xml, /Treff: 09:00 Uhr Vor-Ort/);
   assert.match(xml, /Zustimmung der Eltern liegt vor/);
   assert.equal((xml.match(/<w:tr>/g) || []).length, 16);
-  assert.ok(xml.indexOf('Zoe</w:t>') < xml.indexOf('Anna</w:t>'));
+  assert.ok(xml.indexOf('>Zoe</w:t>') < xml.indexOf('>Anna</w:t>'));
+
+  class CapturingZip extends FakeZip {
+    async generateAsync() { return this.entries; }
+  }
+  const logoBuilder = new Function('Z', 'logoDataUrl', 'normClass', 'getNameParts',
+    'compareStudents', 'esc', 'fmt',
+    aushangSource + '; return aushangDocx;')(
+      CapturingZip, 'data:image/png;base64,iVBORw0KGgo=', normClass, getNameParts,
+      compareStudents, esc, fmt
+    );
+  const previousBitmap = global.createImageBitmap;
+  global.createImageBitmap = async () => ({ width: 20, height: 10, close() {} });
+  try {
+    const logoFiles = await logoBuilder({
+      company: 'Testbetrieb', date: '2026-12-10', meettime: '09:00', meeting: 'Vor-Ort',
+      from: '09:30', to: '12:00', address: 'Teststraße 1'
+    }, [{ cls: '7a', name: 'Anna Muster' }]);
+    assert.ok(logoFiles.has('word/media/logo.png'));
+    assert.match(logoFiles.get('word/document.xml'), /r:embed="rIdLogo"/);
+    assert.match(logoFiles.get('word/_rels/document.xml.rels'), /Target="media\\/logo\\.png"/);
+  } finally {
+    if (previousBitmap === undefined) delete global.createImageBitmap;
+    else global.createImageBitmap = previousBitmap;
+  }
 });
 
 test('Veranstaltungs-JSON v4 speichert die vollständige Veranstaltung und Teilnehmerliste', () => {
@@ -127,6 +156,86 @@ test('Veranstaltungs-JSON v4 speichert die vollständige Veranstaltung und Teiln
   assert.match(app, /evReceived:\[\.\.\.evReceived\]/);
   assert.match(app, /emails:\[\.\.\.\(st\.emails\|\|\[\]\)\]/);
   assert.match(app, /Bisherige Freitextangabe: /);
+});
+
+test('Teilnehmer- und EV-Zähler bleiben im Dark Mode kontrastreich', () => {
+  assert.match(css, /html\[data-theme="dark"\] \.be-counter/);
+  assert.match(css, /html\[data-theme="dark"\] \.be-counter #selection/);
+  assert.match(css, /html\[data-theme="dark"\] \.be-counter #evSummary/);
+  assert.match(html, /id="selection"/);
+  assert.match(html, /id="evSummary"/);
+});
+
+test('Forms-Import erkennt mehrere Mailspalten und dedupliziert Adressen über doppelte Anmeldungen', async () => {
+  const formsSource = sourceBetween('async function parseFormsExcel(file)', '\n\nfunction render()');
+  class XmlNode {
+    constructor(localName, attributes = {}, children = [], text = '') {
+      this.localName = localName; this.attributes = attributes; this.children = children; this._text = text;
+    }
+    getAttribute(name) { return this.attributes[name] || ''; }
+    getAttributeNS(namespace, name) { return this.attributes[name] || this.attributes['r:' + name] || ''; }
+    get textContent() { return this._text || this.children.map(x => x.textContent).join(''); }
+    getElementsByTagNameNS(namespace, name) {
+      const found = [];
+      const visit = node => { for (const child of node.children) {
+        if (name === '*' || child.localName === name) found.push(child);
+        visit(child);
+      }};
+      visit(this); return found;
+    }
+  }
+  class FakeDocument extends XmlNode { querySelector() { return null; } }
+  const makeCell = (col, row, value) => new XmlNode('c', { r: col + row, t: 'inlineStr' },
+    [new XmlNode('is', {}, [new XmlNode('t', {}, [], value)])]);
+  const headers = ['Vorname','Nachname','Klasse','E-Mail-Adresse','E-Mail Eltern','Kontaktmail','Parent Email'];
+  const rowsData = [
+    headers,
+    ['Anna','Muster','7A','anna@example.de; zweite@example.de','anna@example.de','kontakt@example.de','parent@example.de'],
+    ['Anna','Muster','7a','zweite@example.de; extra@example.de','','',''],
+    ['Bob','Beispiel','7b','bob@example.de','','',''],
+    ['Cara','','7b','cara@example.de','','','']
+  ];
+  const colName = n => { let out = ''; while (n >= 0) { out = String.fromCharCode(n % 26 + 65) + out; n = Math.floor(n / 26) - 1; } return out; };
+  const rows = rowsData.map((values, i) => new XmlNode('row', { r: String(i + 1) },
+    values.map((value, col) => makeCell(colName(col), i + 1, value))));
+  const workbook = new FakeDocument('workbook', {}, [
+    new XmlNode('sheet', { 'r:id': 'rId1', id: 'rId1' })
+  ]);
+  const rels = new FakeDocument('Relationships', {}, [
+    new XmlNode('Relationship', { Id: 'rId1', Target: 'worksheets/sheet1.xml' })
+  ]);
+  const worksheet = new FakeDocument('worksheet', {}, [
+    new XmlNode('sheetData', {}, rows)
+  ]);
+  const docs = new Map([['workbook', workbook], ['rels', rels], ['worksheet', worksheet]]);
+  class FakeDOMParser { parseFromString(value) { return docs.get(value) || new FakeDocument('empty'); } }
+  const files = {
+    'xl/workbook.xml': 'workbook',
+    'xl/_rels/workbook.xml.rels': 'rels',
+    'xl/worksheets/sheet1.xml': 'worksheet'
+  };
+  const fakeZip = { file(path) { return files[path] ? { async: async () => files[path] } : null; } };
+  const Z = { loadAsync: async () => fakeZip };
+  const parse = new Function('Z', 'DOMParser', 'normClass', 'getNameParts', 'studentKey',
+    formsSource + '; return parseFormsExcel;')(Z, FakeDOMParser, normClass, getNameParts, studentKey);
+  const result = await parse({});
+  assert.equal(result.students.length, 2);
+  assert.equal(result.duplicates, 1);
+  assert.equal(result.incomplete, 1);
+  assert.deepEqual(result.emailHeaders, ['E-Mail-Adresse','E-Mail Eltern','Kontaktmail','Parent Email']);
+  assert.equal(result.emailCount, 6);
+  assert.deepEqual(result.students[0].emails.sort(), [
+    'anna@example.de','extra@example.de','kontakt@example.de','parent@example.de','zweite@example.de'
+  ].sort());
+  assert.deepEqual(result.students[1].emails, ['bob@example.de']);
+});
+
+test('Forms-Abgleich erhält Auswahl, EV-Häkchen und vorhandene E-Mail-Adressen', () => {
+  assert.match(app, /const selectedKeys=new Set\(\[\.\.\.selected\]/);
+  assert.match(app, /const receivedKeys=new Set\(\[\.\.\.evReceived\]/);
+  assert.match(app, /emails:incoming\.emails\?\.length\?incoming\.emails:\(old\.emails\|\|\[\]\)/);
+  assert.match(app, /selectedKeys\.add\(key\);added\+\+/);
+  assert.match(app, /if\(!\(st\.emails\|\|\[\]\)\.length&&saved\?\.length\)st\.emails=saved/);
 });
 
 test('Transport- und Rückkehrangaben werden korrekt in die Word-Vorlage geschrieben', () => {
