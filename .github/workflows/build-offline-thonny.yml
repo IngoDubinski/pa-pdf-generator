@@ -36,7 +36,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          VERSION="1.6.22"
+          VERSION="1.6.23"
           DATE="07.12.2026"
           FOLDER="PA-Tools_Thonny_Offline_v${VERSION}"
           mkdir -p "build/${FOLDER}"
@@ -78,7 +78,7 @@ jobs:
           python - <<'PY'
           from pathlib import Path
           import re
-          root = Path("build/PA-Tools_Thonny_Offline_v1.6.22")
+          root = Path("build/PA-Tools_Thonny_Offline_v1.6.23")
           p = root / "index.html"
           s = p.read_text(encoding="utf-8")
           replacements = [
@@ -88,7 +88,7 @@ jobs:
                "Die Verarbeitung erfolgt vollständig lokal im Browser. Der kleine Python-Server ist ausschließlich unter 127.0.0.1 erreichbar. Excel-, PDF- und Schülerdaten werden nicht ins Internet übertragen. Für die Nutzung ist keine Internetverbindung erforderlich."),
               ("Zum Öffnen ist ein freigegebener Link erforderlich.",
                "Offline-Modus aktiv: Alle Werkzeuge sind freigeschaltet."),
-              ("v1.6.19 · 20.11.2026", "Offline v1.6.22 · 07.12.2026"),
+              ("v1.6.19 · 20.11.2026", "Offline v1.6.23 · 07.12.2026"),
           ]
           for old, new in replacements:
               if old not in s:
@@ -106,7 +106,7 @@ jobs:
                "Der lokale Python-Server liefert Programmdateien und leere Vorlagen ausschließlich an den Browser auf demselben PC. Excel-, KP-/PV-Dateien und Unterschrift werden nur lokal verarbeitet und nicht über das Netzwerk übertragen."),
               ("Freigabelinks bei statischem Hosting sind kein serverseitiger Zugriffsschutz. Daher niemals ausgefüllte Schülerdokumente in das öffentliche GitHub-Repository legen.",
                "Der Server ist ausschließlich unter 127.0.0.1 erreichbar; andere Geräte im Netzwerk können nicht zugreifen. Ausgefüllte Schülerdokumente gehören nicht in öffentliche Repositories."),
-              ("v1.6.5 · 15.11.2026", "Offline v1.6.22 · 07.12.2026"),
+              ("v1.6.5 · 15.11.2026", "Offline v1.6.23 · 07.12.2026"),
           ]
           for old, new in architecture_replacements:
               if old not in s:
@@ -116,7 +116,7 @@ jobs:
           PY
 
           cat > "build/${FOLDER}/PA_Tools_offline_starten.py" <<'PY'
-          """Praxisberater-Tools Offline v1.6.22 – Start über Thonny (F5).
+          """Praxisberater-Tools Offline v1.6.23 – Start über Thonny (F5).
           Python 3.8+, nur Standardbibliothek. Server nur auf 127.0.0.1.
           Port 8765 bleibt fest, damit das Browserprofil erhalten bleibt.
           """
@@ -134,11 +134,19 @@ jobs:
           PORT = 8765
           PAGES = [
               ("Übersicht", "index.html"),
-              ("1. PA-Drucktool", "tool.html"),
-              ("2. EP Generator", "ep-generator.html"),
-              ("3. EP 2. Seite", "ep-seite2.html"),
-              ("4. Antrag BE (Beta)", "antrag-be.html"),
+              ("PA-Drucktool", "tool.html"),
+              ("EP Generator", "ep-generator.html"),
+              ("EP 2. Seite", "ep-seite2.html"),
+              ("Antrag BE (Beta)", "antrag-be.html"),
+              ("TN-Zertifikat (geplant)", "tn-zertifikat.html"),
               ("Mein Profil", "profil.html"),
+              ("Vorlagen", "vorlagen.html"),
+              ("Excel-Anleitung", "excel-anleitung.html"),
+              ("Abkürzungen", "abkuerzungen.html"),
+              ("Quellcode", "quellcode.html"),
+              ("Schaubild", "architektur.html"),
+              ("Projektideen", "projektideen.html"),
+              ("Tipp", "tipp.html"),
           ]
 
           class QuietHandler(SimpleHTTPRequestHandler):
@@ -172,9 +180,9 @@ jobs:
               )
               worker.start()
               root = tk.Tk()
-              root.title("Praxisberater-Tools · Offline v1.6.22")
-              root.geometry("470x430")
-              root.minsize(410, 360)
+              root.title("Praxisberater-Tools · Offline v1.6.23")
+              root.geometry("620x590")
+              root.minsize(520, 500)
               frame = tk.Frame(root, padx=18, pady=14)
               frame.pack(fill="both", expand=True)
               tk.Label(frame, text="Praxisberater-Tools",
@@ -189,10 +197,16 @@ jobs:
               def open_page(path):
                   webbrowser.open(f"http://{HOST}:{PORT}/{path}")
 
-              for label, page in PAGES:
-                  tk.Button(frame, text=label, command=partial(open_page, page)).pack(
-                      fill="x", pady=3
-                  )
+              tk.Label(frame, text="Alle Werkzeuge und Projektseiten",
+                       font=("Segoe UI", 10, "bold")).pack(anchor="w", pady=(0, 5))
+              buttons = tk.Frame(frame)
+              buttons.pack(fill="x")
+              for index, (label, page) in enumerate(PAGES):
+                  button = tk.Button(buttons, text=label, command=partial(open_page, page),
+                                      padx=8, pady=5)
+                  button.grid(row=index // 2, column=index % 2, sticky="ew", padx=4, pady=3)
+              buttons.grid_columnconfigure(0, weight=1)
+              buttons.grid_columnconfigure(1, weight=1)
 
               tk.Label(
                   frame,
@@ -216,7 +230,7 @@ jobs:
           PY
 
           cat > "build/${FOLDER}/START_HIER.txt" <<'EOF'
-          PRAXISBERATER-TOOLS – OFFLINE v1.6.21
+          PRAXISBERATER-TOOLS – OFFLINE v1.6.23
           =====================================
 
           1. ZIP vollständig in einen eigenen Ordner entpacken.
@@ -239,7 +253,7 @@ jobs:
           EOF
 
           cat > "build/${FOLDER}/OFFLINE_README.md" <<'EOF'
-          # Praxisberater-Tools Offline v1.6.22
+          # Praxisberater-Tools Offline v1.6.23
 
           Diese Ausgabe enthält den aktuellen Stand der Webwerkzeuge aus dem Repository und startet sie lokal über Thonny.
 
@@ -268,10 +282,28 @@ jobs:
           Offline-Modus: lokaler HTTP-Server auf 127.0.0.1:8765
           EOF
 
-          test -f "build/${FOLDER}/ep-core.js"
-          test -f "build/${FOLDER}/ep-testdaten.js"
-          test -f "build/${FOLDER}/Vorlagen/Testdaten/KP_Test_PA_2026.pdf"
-          test -f "build/${FOLDER}/Vorlagen/Testdaten/PV_Test_PA_2026.pdf"
+          # Vollständigkeitsprüfung: alle Werkzeuge, Seiten, Skripte und Vorlagen.
+          files=(
+            index.html tool.html ep-generator.html ep-seite2.html antrag-be.html
+            tn-zertifikat.html profil.html vorlagen.html excel-anleitung.html
+            abkuerzungen.html quellcode.html architektur.html projektideen.html tipp.html
+            app.js pdf-engine.js config.js settings.js workflow.js klassenverbund.js
+            saxsvs-import.js ep-core.js ep-app.js ep-continuation.js ep-selection.js
+            ep-seite2-core.js ep-seite2-app.js antrag-be-app.js antrag-be-layout.js
+            profil.js profil-editor.js theme.js tool-nav.js testlisten.js ep-testdaten.js
+            style.css progress-ui.css ep-seite2.css antrag-be.css profil.css
+            js/jszip.min.js js/pdf-lib.min.js
+            "Vorlagen/BE/Antrag Schulleitung Betriebserkundung.docx"
+            Vorlagen/BE/Einverstaendnis_Briefvorlage.docx
+            Vorlagen/BE/TN_Liste_Feedback_Original.xlsx
+            Vorlagen/EP/Entwicklungsplan_ausfuellbar.pdf
+            Vorlagen/Testdaten/KP_Test_PA_2026.pdf
+            Vorlagen/Testdaten/PV_Test_PA_2026.pdf
+            "Vorlagen/Klassenlisten Dummydaten_7a-8c.xlsx"
+          )
+          for file in "${files[@]}"; do
+            test -f "build/${FOLDER}/${file}" || { echo "Fehlt im Offline-Paket: ${file}"; exit 1; }
+          done
           test ! -f "build/${FOLDER}/admin.js"
           grep -q "Offline-Version benötigt keinen Freigabelink" "build/${FOLDER}/index.html"
           grep -q "Lokaler Python-Server" "build/${FOLDER}/architektur.html"
@@ -288,23 +320,26 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          TAG="thonny-v1.6.22-20261207"
-          FILE="PA-Tools_Thonny_Offline_v1.6.22.zip"
+          TAG="thonny-v1.6.23-20261207"
+          FILE="PA-Tools_Thonny_Offline_v1.6.23.zip"
           NOTES="$(mktemp)"
           cat > "$NOTES" <<'EOF'
-          Aktualisierte Offline-Thonny-Ausgabe auf Basis des aktuellen Praxisberater-Tools-Repositorys (Stand 07.12.2026).
+          Vollständige Offline-Ausgabe des Praxisberater-Tools-Projekts auf Basis des Repository-Stands vom 07.12.2026.
 
-          - PA-Drucktool, EP Generator, EP 2. Seite und Antrag BE (Beta)
-          - Antrag BE v0.1.42: Treffpunkt-Dropdown mit Freitext, Verkehrsmittel- und Rückkehr-/Entlassungsauswahl
-          - Der gewählte Treffpunkt wird in Schulleitungsantrag, Einverständniserklärung, Aushang, LernSax- und E-Mail-Text verwendet
-          - Berufsfeld und Ausbildungsberufe erscheinen im Aushang; optionale Ticket-/Ausweishinweise werden in der Veranstaltungs-JSON gespeichert
-          - Aktuelle EP/KP/PV-Erkennung einschließlich Stärkenerkennung, Beschriftung und Unterschrift
-          - Aktuelle Vorlagen, Hilfeseiten und fiktive KP/PV-Testdaten
+          - Alle Arbeitswerkzeuge: PA-Drucktool, EP Generator, EP 2. Seite und Antrag BE (Beta)
+          - TN-Zertifikat-Seite (geplant), Profilverwaltung und sämtliche Projekt-/Hilfeseiten
+          - Vollständige lokale Navigation und Startmenü mit allen Werkzeug- und Projektseiten
+          - Originalvorlagen, Excel-Musterlisten, Testdaten, Skripte, Stylesheets und benötigte Bibliotheken
+          - Antrag BE v0.1.42 einschließlich Treffpunkt-Dropdown, Freitext, Transport- und Rückkehr-/Entlassungsauswahl
+          - Gewählter Treffpunkt in Schulleitungsantrag, Einverständniserklärung, Aushang, LernSax- und E-Mail-Text
+          - Berufsfeld und Ausbildungsberufe im Aushang; optionale Ticket-/Ausweishinweise in der Veranstaltungs-JSON
           - Lokaler Start über Thonny (F5), Server ausschließlich auf 127.0.0.1
           - Keine Freigabelink-Verwaltung, keine Schülerdaten und keine Internetverbindung für den Betrieb erforderlich
+
+          Ausgeschlossen sind nur GitHub-Administration und Entwicklungs-/CI-Dateien; alle Anwenderwerkzeuge und zugehörigen Projektdateien sind enthalten.
           EOF
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$FILE" --clobber
           else
-            gh release create "$TAG" "$FILE" --title "Praxisberater-Tools Offline v1.6.22" --notes-file "$NOTES"
+            gh release create "$TAG" "$FILE" --title "Praxisberater-Tools Offline v1.6.23" --notes-file "$NOTES"
           fi
