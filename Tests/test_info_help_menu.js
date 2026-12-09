@@ -6,7 +6,7 @@ const path=require('node:path');
 const root=path.resolve(__dirname,'..');
 const read=name=>fs.readFileSync(path.join(root,name),'utf8');
 
-test('Info/Hilfe enthaelt die sechs gewuenschten Ziele, nicht als einzelne Hauptnavigation',()=>{
+test('Info/Hilfe enthaelt alle gewuenschten Ziele, nicht als einzelne Hauptnavigation',()=>{
  const js=read('tool-nav.js');
  for (const file of ['vorlagen.html','excel-anleitung.html','quellcode.html','architektur.html','projektideen.html','tipp.html'])
    assert.ok(js.includes("['"+file+"'"),file);
@@ -44,4 +44,11 @@ test('Vorherige EP-Erweiterungen bleiben vorhanden',()=>{
  assert.match(html,/id="epAddExtra"/);
  assert.match(html,/<option value="nr" selected>/);
  assert.match(js,/S\.sortStudents/);
+});
+
+test('Bewerbungsgenerator ist der letzte Eintrag in Info/Hilfe und wird extern geoeffnet',()=>{
+ const js=read('tool-nav.js');
+ assert.match(js, /\['https:\/\/ingodubinski\.github\.io\/Lebenslauf-Generator\/', 'Bewerbungsgenerator'\]/);
+ assert.match(js, /a\.target = '_blank'/);
+ assert.match(js, /a\.rel = 'noopener noreferrer'/);
 });
