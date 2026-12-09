@@ -61,3 +61,10 @@ test('Antrag BE wird ohne Beta-Hinweis angezeigt',()=>{
  assert.match(index, /Antrag BE öffnen/);
  assert.doesNotMatch(app, /Antrag BE \(Beta\)/);
 });
+
+test('Captcha-OCR-Hinweis ist in Navigation und Seitentitel eindeutig benannt',()=>{
+ const js=read('tool-nav.js'), html=read('tipp.html');
+ assert.match(js, /\\['tipp\\.html', 'Captcha-OCR-Tipp'\\]/);
+ assert.match(html, /<title>Captcha-OCR-Tipp – PA-Drucktool<\\/title>/);
+ assert.match(html, /<h1>Captcha-OCR-Tipp /);
+});
