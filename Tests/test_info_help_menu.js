@@ -52,3 +52,12 @@ test('Bewerbungsgenerator ist der letzte Eintrag in Info/Hilfe und wird extern g
  assert.match(js, /a\.target = '_blank'/);
  assert.match(js, /a\.rel = 'noopener noreferrer'/);
 });
+
+test('Antrag BE wird ohne Beta-Hinweis angezeigt',()=>{
+ const js=read('tool-nav.js'), index=read('index.html'), app=read('antrag-be.html');
+ assert.match(js, /\['antrag-be\.html', 'Antrag BE'\]/);
+ assert.doesNotMatch(js, /Antrag BE[^\n]*Beta|Beta[^\n]*Antrag BE/);
+ assert.doesNotMatch(index, /Antrag BE[^<]*<small>Beta|Beta – bitte Ergebnisse/);
+ assert.match(index, /Antrag BE öffnen/);
+ assert.doesNotMatch(app, /Antrag BE \(Beta\)/);
+});

@@ -1,12 +1,6 @@
 name: Offline-Thonny-Paket bauen
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/build-offline-thonny.yml"
-      - "tool-nav.js"
-      - "Tests/test_info_help_menu.js"
   workflow_dispatch:
 
 permissions:
@@ -139,7 +133,7 @@ jobs:
               ("PA-Drucktool", "tool.html"),
               ("EP Generator", "ep-generator.html"),
               ("EP 2. Seite", "ep-seite2.html"),
-              ("Antrag BE (Beta)", "antrag-be.html"),
+              ("Antrag BE", "antrag-be.html"),
               ("TN-Zertifikat (geplant)", "tn-zertifikat.html"),
               ("Mein Profil", "profil.html"),
               ("Vorlagen", "vorlagen.html"),
@@ -271,7 +265,7 @@ jobs:
           - Das persönliche Profil und die Unterschrift liegen im lokalen Browserprofil. Über Mein Profil regelmäßig eine JSON-Sicherung exportieren.
 
           ## Enthalten
-          PA-Drucktool, EP Generator, EP 2. Seite, Antrag BE (Beta), Profilverwaltung, Hilfeseiten, lokale Bibliotheken und PDF-Vorlagen einschließlich fiktiver Testdaten.
+          PA-Drucktool, EP Generator, EP 2. Seite, Antrag BE, Profilverwaltung, Hilfeseiten, lokale Bibliotheken und PDF-Vorlagen einschließlich fiktiver Testdaten.
 
           ## Wichtig
           Den kompletten Ordner zusammenlassen. Port 8765 ist absichtlich fest, damit gespeicherte Profildaten und Unterschrift beim nächsten Start unter derselben lokalen Browseradresse wieder verfügbar sind. Das Startfenster erst schließen, wenn die Arbeit beendet ist.
@@ -328,7 +322,7 @@ jobs:
           cat > "$NOTES" <<'EOF'
           Vollständige Offline-Ausgabe des Praxisberater-Tools-Projekts auf Basis des Repository-Stands vom 09.12.2026.
 
-          - Alle Arbeitswerkzeuge: PA-Drucktool, EP Generator, EP 2. Seite und Antrag BE (Beta)
+          - Alle Arbeitswerkzeuge: PA-Drucktool, EP Generator, EP 2. Seite und Antrag BE
           - TN-Zertifikat-Seite (geplant), Profilverwaltung und sämtliche Projekt-/Hilfeseiten
           - Vollständige lokale Navigation und Startmenü mit allen Werkzeug- und Projektseiten
           - Originalvorlagen, Excel-Musterlisten, Testdaten, Skripte, Stylesheets und benötigte Bibliotheken
