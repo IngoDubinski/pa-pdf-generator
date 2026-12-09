@@ -1,4 +1,4 @@
-/* PA-Tools v1.6.6: Hauptnavigation mit ausklappbarem Info/Hilfe-Menue.
+/* PA-Tools v1.6.24: Hauptnavigation mit ausklappbarem Info/Hilfe-Menue.
  * Github Pages bietet nur clientseitige Sichtbarkeitskontrolle, keinen echten Zugangsschutz.
  */
 (() => {
@@ -50,12 +50,17 @@
         ['quellcode.html', 'Quellcode'],
         ['architektur.html', 'Schaubild'],
         ['projektideen.html', 'Projektideen'],
-        ['tipp.html', 'Tipp']
+        ['tipp.html', 'Tipp'],
+        ['https://ingodubinski.github.io/Lebenslauf-Generator/', 'Bewerbungsgenerator']
       ];
       for (const [href, label] of helpLinks) {
         const a = document.createElement('a');
-        a.href = href; // Oeffentliche Hilfeseiten brauchen keinen Token in der URL.
+        a.href = href; // Oeffentliche Hilfeseiten und externe Projekte brauchen keinen Token.
         a.textContent = label;
+        if (/^https?:\/\//i.test(href)) {
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+        }
         if (location.pathname.endsWith('/' + href)) a.setAttribute('aria-current', 'page');
         entries.append(a);
       }
