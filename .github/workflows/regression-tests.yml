@@ -1,0 +1,33 @@
+name: Regressionstests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "**.js"
+      - "**.html"
+      - "Tests/**"
+      - "Vorlagen/**"
+      - ".github/workflows/regression-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Repository auschecken
+        uses: actions/checkout@v4
+      - name: JavaScript-Syntax prüfen
+        run: |
+          node --check antrag-be-app.js
+          node --check antrag-be-layout.js
+          node --check ep-core.js
+          node --check ep-app.js
+          node --check ep-seite2-core.js
+          node --check ep-seite2-app.js
+          node --check tool-nav.js
+      - name: Vollständige Regressionstests
+        run: node --test Tests/*.js
