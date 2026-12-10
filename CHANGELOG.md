@@ -1,3 +1,11 @@
+## Antrag BE v0.1.43 · 10.12.2026
+
+- Allgemeiner Schulaushang ohne Teilnehmerdaten als bearbeitbare DOCX- und druckfertige PDF-Ausgabe ergänzt.
+- Separate Lernsax-Ankündigung für Schüler und Eltern als reine TXT-Datei ergänzt (ohne Logo, Bilder oder HTML).
+- Getrennte, bearbeitbare Textvorlagen mit Platzhaltern für Veranstaltungsdaten; lokale Speicherung und Rücksetzen auf Standard.
+- Textvorlagen in das persönliche Profil aufgenommen; alte Profil-JSON-Dateien bleiben kompatibel.
+- Bisherige Teilnehmerliste, Lehrerzimmer-Aushang und Lernsax-Teilnehmer-Eintrag bleiben erhalten.
+
 ## Antrag BE v0.1.9 · 04.12.2026
 
 - Neue Teilnehmerlisten-Vorlage mit überarbeiteter Spaltenstruktur und Unterschriftenbereich übernommen.
