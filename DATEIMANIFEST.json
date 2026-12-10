@@ -91,8 +91,8 @@
   },
   {
     "path": "CHANGELOG.md",
-    "bytes": 11476,
-    "sha256": "60b5e38aef7ae7bd223c781a43b0060c4fa4124f9c4e21730dddadf67c7eebb1"
+    "bytes": 12129,
+    "sha256": "a6ec25eefc8e43e1f8fdaa162c80f948a330f8d3e925aa5c6af5441747ae5237"
   },
   {
     "path": "DATENSCHUTZ_UND_GITHUB.md",
@@ -196,8 +196,8 @@
   },
   {
     "path": "Tests/test_antrag_be.js",
-    "bytes": 14697,
-    "sha256": "840ff09d6bfc4c8460ee3683d4e4cb0e4d5c9cfc39473a76dbb5f80d8d2a8790"
+    "bytes": 15548,
+    "sha256": "d1b2fbc053ed517ed30293895a2a9a0dcb3bd68727bbdddf51d30b8b9f831daf"
   },
   {
     "path": "Tests/test_ep_form_transparency.js",
@@ -301,18 +301,18 @@
   },
   {
     "path": "antrag-be-app.js",
-    "bytes": 75859,
-    "sha256": "55c0efed26ebc998a2158b214151e375072fb025edea074fa0a5b7355e6b0504"
+    "bytes": 76765,
+    "sha256": "be2180fe1e0912ab78b2741917b5f4750044363047519c2faade66335413d4de"
   },
   {
     "path": "antrag-be.css",
-    "bytes": 3770,
-    "sha256": "bdb9a30bbe217eaf88a87be570c86fbadd7d7557364b79413b0dc854657579b6"
+    "bytes": 3879,
+    "sha256": "ea433b6f0ccfbce785bdd9413174c3204a928a60867e6ae36abfcecb793a6d93"
   },
   {
     "path": "antrag-be.html",
-    "bytes": 12400,
-    "sha256": "5bccf180b570f0d8ddaee67aee5ade93552ac7d700c9f9d1b1dd5577482679d1"
+    "bytes": 13024,
+    "sha256": "9b75f6248df81bc1ad418d07a50745c7c032c24816ffc1764a1bcc3aa86d3603"
   },
   {
     "path": "app.js",
@@ -326,8 +326,8 @@
   },
   {
     "path": "be-announcements.js",
-    "bytes": 6256,
-    "sha256": "c79b2ad2442f671a93aa063200f2c6a67e26d8857015b2b84eabccdd8eac6222"
+    "bytes": 8656,
+    "sha256": "60318af0f772cbd6fb42c83094bdcc98cdc71dbea0cb00e9d97f42460401c64c"
   },
   {
     "path": "captcha-beispiel.png",
@@ -426,13 +426,13 @@
   },
   {
     "path": "profil.html",
-    "bytes": 3575,
-    "sha256": "6b79225212bc46a86a0789c5eba42f84820fe29a07c6d946d5ba5adaf731730c"
+    "bytes": 3649,
+    "sha256": "03088bb8a90e78c346fe1d2448c7856ae7e70569e5e28121bc259f43fec1f5cc"
   },
   {
     "path": "profil.js",
-    "bytes": 5776,
-    "sha256": "7d93ea037daf6746c1368af6b8adf497583aeaac3d851971c7eed0df5d058e73"
+    "bytes": 5790,
+    "sha256": "a997f3caebb126d1db0f01399fecfeb8697bdf8cc21cbdd1f64ea384affa9981"
   },
   {
     "path": "progress-ui.css",
