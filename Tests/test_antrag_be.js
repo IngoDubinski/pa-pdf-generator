@@ -265,9 +265,9 @@ test('Hinweise sind optional, standardmäßig leer und werden gespeichert', () =
 });
 
 test('Kopf- und Fußzeile zeigen dieselbe aktuelle Version', () => {
-  assert.match(html, /Antrag BE <small>v0\.1\.44/);
-  assert.match(html, /Antrag BE v0\.1\.44/);
-  assert.match(html, /antrag-be-app\.js\?v=1661/);
+  assert.match(html, /Antrag BE <small>v0.1.45/);
+  assert.match(html, /Antrag BE v0.1.45/);
+  assert.match(html, /antrag-be-app.js?v=1662/);
 });
 
 test('Vier-Seiten-Layout hat alle fünf Absatzanker und das Datumfeld', () => {
@@ -296,3 +296,14 @@ test('Allgemeiner Schulaushang und Lernsax-Werbung sind getrennte Ausgaben ohne 
 test('Abgestimmte Ankündigungsregeln und optionales Firmenlogo sind vorhanden', () => { assert.match(html, /id="includeCompanyLogo"/); assert.match(html, /id="aloneHome"/); assert.match(html, /id="privacyNoticeEnabled"/); assert.match(app, /Firmenlogo\//); assert.match(notices, /Du möchtest dabei sein\? Dann melde dich rechtzeitig an!/); assert.match(notices, /Zustimmung der Eltern bzw\. Sorgeberechtigten/); });
 
 test('Firmenlogo-Export und bedingte Ankündigungstexte sind konfigurierbar', () => { assert.match(app, /includeCompanyLogo/); assert.match(app, /Firmenlogo\//); assert.match(app, /aloneHome/); assert.match(app, /privacyNoticeEnabled/); assert.match(notices, /DATENSCHUTZ:d\.privacyNoticeEnabled\?/); assert.match(notices, /PLAETZE:d\.capacity/); assert.match(notices, /Du möchtest dabei sein\? Dann melde dich rechtzeitig an!/); });
+
+
+test('Einverständniserklärung übernimmt passende Ticket- und Rückkehrhinweise', () => {
+ assert.match(app,/function consentLogistics\(d\)/);
+ assert.match(app,/Bitte ein gültiges ÖPNV-Ticket und einen Ausweis mitbringen/);
+ assert.match(app,/gemeinsame Rückfahrt zur Schule/);
+ assert.match(app,/selbstständig nach Hause/);
+ assert.match(app,/consentLogistics\(d\)\.join\(nl\)/);
+ assert.match(app,/for\(const line of consentLogistics\(d\)\)/);
+ assert.match(app,/Zustimmung für die Exkursion/);
+});
