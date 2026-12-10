@@ -683,7 +683,7 @@ async function consentDocx(d,people,templateBytes){
    for(const [key,replacement] of Object.entries(values))value=value.split('{{'+key+'}}').join(String(replacement??''));
    t.textContent=value;
   }
-  const meetingParagraph=block.find(node=>node.localName==='p'&&node.textContent.includes('{{MEETING_PLACE}}'));
+  const meetingParagraph=block.find(node=>node.localName==='p'&&node.textContent.includes(values.MEETING_PLACE));
   const ticketParagraph=block.find(node=>node.localName==='p'&&/Fahrausweis|Fahrschein/.test(node.textContent));
   if(ticketParagraph)ticketParagraph.parentNode.removeChild(ticketParagraph);
   if(meetingParagraph){let cursor=meetingParagraph;for(const line of consentLogistics(d))cursor=addConsentParagraph(cursor,line);}
