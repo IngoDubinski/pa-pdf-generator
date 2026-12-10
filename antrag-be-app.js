@@ -489,6 +489,17 @@ function consentDate(value){
  if(!/^\d{4}-\d\d-\d\d$/.test(value||''))return '__________';
  const [y,m,d]=value.split('-');return d+'.'+m+'.'+y;
 }
+
+ function consentLogistics(d){
+  const lines=[];
+  const transport={ticket:'Bitte ein gültiges ÖPNV-Ticket mitbringen.',provided:'Das benötigte ÖPNV-Ticket wird gestellt.',refund:'Bitte ein gültiges ÖPNV-Ticket mitbringen; die Erstattung ist möglich.', 'ticket-id':'Bitte ein gültiges ÖPNV-Ticket und einen Ausweis mitbringen.', 'refund-id':'Bitte ein gültiges ÖPNV-Ticket und einen Ausweis mitbringen; die Erstattung ist möglich.'};
+  if(d.hints&&d.hints!=='custom'&&transport[d.hints])lines.push(transport[d.hints]);
+  if(d.hints==='custom'&&d.hintsCustom)lines.push(d.hintsCustom.trim());
+  if(d.aloneHome)lines.push('Nach der Veranstaltung gehen die Schüler selbstständig nach Hause.');
+  else if(d.returnPlace==='school')lines.push('Nach der Veranstaltung erfolgt eine gemeinsame Rückfahrt zur Schule'+(d.returnTime?' (voraussichtlich '+d.returnTime+' Uhr)':'')+'.');
+  else if(d.returnPlace==='klotzsche')lines.push('Nach der Veranstaltung erfolgt eine gemeinsame Rückfahrt ins Stadtgebiet Klotzsche'+(d.returnTime?' (voraussichtlich '+d.returnTime+' Uhr)':'')+'.');
+  return lines.filter(Boolean);
+ }
 function consentValues(d,student){
  const date=consentDate(d.date);
  const weekday=/^\d{4}-\d\d-\d\d$/.test(d.date||'')
@@ -522,7 +533,7 @@ function consentEmailText(d,students){
  const emails=[...new Set((students||[]).flatMap(st=>st.emails||[]).map(x=>String(x).trim()).filter(Boolean))];
  const date=consentShortDate(d.date),weekday=consentWeekday(d.date),nl=String.fromCharCode(13,10);
  const body='Sehr geehrte Eltern, Ihr Kind wurde erfolgreich für die Veranstaltung '+(d.company||'TITEL')+' am '+date+' ('+weekday+') angemeldet. Treffpunkt: '+(d.meeting||'Haupteingang der Schule')+' um '+(d.meettime||'TREFFZEIT')+' Uhr. Bitte einen Fahrschein mitbringen.'+nl+
- 'Ich bitte Sie um Zustimmung für die Exkursion (siehe PDF-Anhang). Ohne Unterschrift darf Ihr Kind nicht an der Betriebserkundung teilnehmen.'+nl+nl+
+ consentLogistics(d).join(nl)+nl+nl+'Ich bitte Sie um Zustimmung für die Exkursion (siehe PDF-Anhang). Ohne Unterschrift darf Ihr Kind nicht an der Betriebserkundung teilnehmen.'+nl+nl+
  'Vielen Dank, Herr Hallbauer';
  return String.fromCharCode(0xFEFF)+emails.join(', ')+nl+nl+nl+body+nl;
 }
@@ -663,6 +674,7 @@ async function consentDocx(d,people,templateBytes){
  prepareConsentLayout(doc,body);
  const elements=[...body.childNodes].filter(n=>n.nodeType===1),sectPr=elements.find(n=>n.localName==='sectPr'),source=elements.filter(n=>n!==sectPr);
  if(!source.some(n=>n.localName==='p'&&n.textContent.includes('{{EVENT_TITLE}}')))throw Error('Die Einverständnisvorlage hat nicht die erwarteten Platzhalter.');
+ const addConsentParagraph=(after,text)=>{const p=doc.createElementNS(W,'w:p'),r=doc.createElementNS(W,'w:r'),rp=doc.createElementNS(W,'w:rPr'),b=doc.createElementNS(W,'w:b'),t=doc.createElementNS(W,'w:t');rp.append(b);t.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve');t.textContent=text;r.append(rp,t);p.append(r);after.parentNode.insertBefore(p,after.nextSibling);return p;};
  const list=people?.length?people:[null],newBody=doc.createElementNS(W,'w:body');
  list.forEach((student,index)=>{
   const values=consentValues(d,student),block=source.map(node=>node.cloneNode(true));
@@ -671,6 +683,11 @@ async function consentDocx(d,people,templateBytes){
    for(const [key,replacement] of Object.entries(values))value=value.split('{{'+key+'}}').join(String(replacement??''));
    t.textContent=value;
   }
+  const meetingParagraph=block.find(node=>node.localName==='p'&&node.textContent.includes('{{MEETING_PLACE}}'));
+  const ticketParagraph=block.find(node=>node.localName==='p'&&/Fahrausweis|Fahrschein/.test(node.textContent));
+  if(ticketParagraph)ticketParagraph.parentNode.removeChild(ticketParagraph);
+  if(meetingParagraph){let cursor=meetingParagraph;for(const line of consentLogistics(d))cursor=addConsentParagraph(cursor,line);}
+
   if(index){
    const firstParagraph=block.find(node=>node.localName==='p');
    if(firstParagraph){
