@@ -674,7 +674,7 @@ async function consentDocx(d,people,templateBytes){
  prepareConsentLayout(doc,body);
  const elements=[...body.childNodes].filter(n=>n.nodeType===1),sectPr=elements.find(n=>n.localName==='sectPr'),source=elements.filter(n=>n!==sectPr);
  if(!source.some(n=>n.localName==='p'&&n.textContent.includes('{{EVENT_TITLE}}')))throw Error('Die Einverständnisvorlage hat nicht die erwarteten Platzhalter.');
- const addConsentParagraph=(after,text)=>{const p=doc.createElementNS(W,'w:p'),r=doc.createElementNS(W,'w:r'),rp=doc.createElementNS(W,'w:rPr'),b=doc.createElementNS(W,'w:b'),t=doc.createElementNS(W,'w:t');rp.append(b);t.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve');t.textContent=text;r.append(rp,t);p.append(r);after.parentNode.insertBefore(p,after.nextSibling);return p;};
+ const addConsentParagraph=text=>{const p=doc.createElementNS(W,'w:p'),r=doc.createElementNS(W,'w:r'),rp=doc.createElementNS(W,'w:rPr'),b=doc.createElementNS(W,'w:b'),t=doc.createElementNS(W,'w:t');rp.append(b);t.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve');t.textContent=text;r.append(rp,t);p.append(r);return p;};
  const list=people?.length?people:[null],newBody=doc.createElementNS(W,'w:body');
  list.forEach((student,index)=>{
   const values=consentValues(d,student),block=source.map(node=>node.cloneNode(true));
@@ -683,10 +683,10 @@ async function consentDocx(d,people,templateBytes){
    for(const [key,replacement] of Object.entries(values))value=value.split('{{'+key+'}}').join(String(replacement??''));
    t.textContent=value;
   }
-  const meetingParagraph=block.find(node=>node.localName==='p'&&node.textContent.includes(values.MEETING_PLACE));
-  const ticketParagraph=block.find(node=>node.localName==='p'&&/Fahrausweis|Fahrschein/.test(node.textContent));
-  if(ticketParagraph)ticketParagraph.parentNode.removeChild(ticketParagraph);
-  if(meetingParagraph){let cursor=meetingParagraph;for(const line of consentLogistics(d))cursor=addConsentParagraph(cursor,line);}
+  const meetingIndex=block.findIndex(node=>node.localName==='p'&&node.textContent.includes(values.MEETING_PLACE));
+  const ticketIndex=block.findIndex(node=>node.localName==='p'&&/Fahrausweis|Fahrschein/.test(node.textContent));
+  if(ticketIndex>=0)block.splice(ticketIndex,1);
+  if(meetingIndex>=0){const dynamic=consentLogistics(d).map(addConsentParagraph);block.splice(meetingIndex+1,0,...dynamic);}
 
   if(index){
    const firstParagraph=block.find(node=>node.localName==='p');
