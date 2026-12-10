@@ -92,7 +92,7 @@
   {
     "path": "CHANGELOG.md",
     "bytes": 11476,
-    "sha256": "63d851c89f9e477f54dc05e0ea7e502145ab9f3703777a53543cc0a66ed727ae"
+    "sha256": "60b5e38aef7ae7bd223c781a43b0060c4fa4124f9c4e21730dddadf67c7eebb1"
   },
   {
     "path": "DATENSCHUTZ_UND_GITHUB.md",
@@ -297,17 +297,17 @@
   {
     "path": "antrag-be-app.js",
     "bytes": 75859,
-    "sha256": "cd03217dbcaa9190612ea2654b32ae1b6b537d6b54da3d89f4826646b7441313"
+    "sha256": "55c0efed26ebc998a2158b214151e375072fb025edea074fa0a5b7355e6b0504"
   },
   {
     "path": "antrag-be.css",
     "bytes": 3770,
-    "sha256": "6715fa5c3e9326b13b6abf1b3a2583eca7c18ae39335201278ecca3312803566"
+    "sha256": "bdb9a30bbe217eaf88a87be570c86fbadd7d7557364b79413b0dc854657579b6"
   },
   {
     "path": "antrag-be.html",
     "bytes": 12400,
-    "sha256": "6928f7b466a08ac3350a605285356b9939a9433fe54a2dcd4d34ab186df08557"
+    "sha256": "bd82aaf4e51836ab7d93799fd884cc2c7d295d80ba592f61462ed1b04d26470b"
   },
   {
     "path": "app.js",
@@ -322,7 +322,7 @@
   {
     "path": "be-announcements.js",
     "bytes": 6256,
-    "sha256": "ef2ab5fa17b1c1f290784d154772105defb0b02658e7688c829444cff513eed2"
+    "sha256": "c79b2ad2442f671a93aa063200f2c6a67e26d8857015b2b84eabccdd8eac6222"
   },
   {
     "path": "captcha-beispiel.png",
@@ -412,22 +412,22 @@
   {
     "path": "profil-editor.js",
     "bytes": 2507,
-    "sha256": "bee350705da6de0a3b9477495f061da34e4792b2e8d408f72f9171b6f54efc4f"
+    "sha256": "0c61600eb8d758a829d386da1e47ceba52eedc6e0d0403feefc93b044067de72"
   },
   {
     "path": "profil.css",
     "bytes": 1354,
-    "sha256": "b257862a1b2ac86e27d1782ae0148ababad48bc027202a677b6b1097f68ea3e2"
+    "sha256": "dbfb82902963781d77c8a5159208569d8d845dc8feba889e6adcc743167dcab5"
   },
   {
     "path": "profil.html",
     "bytes": 3575,
-    "sha256": "6bec142d937de2ef2200294867fca6db2274035f3e09ea2a4cccf3ea2a154dd5"
+    "sha256": "6b79225212bc46a86a0789c5eba42f84820fe29a07c6d946d5ba5adaf731730c"
   },
   {
     "path": "profil.js",
     "bytes": 5776,
-    "sha256": "597fb3a19cb7d75701ff0c65194b8b8e531dbaefa203ce7545f6bf3f76afeabc"
+    "sha256": "7d93ea037daf6746c1368af6b8adf497583aeaac3d851971c7eed0df5d058e73"
   },
   {
     "path": "progress-ui.css",
