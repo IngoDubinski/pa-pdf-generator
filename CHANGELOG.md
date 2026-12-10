@@ -1,4 +1,4 @@
-## Antrag BE v0.1.44 · 10.12.2026
+## Antrag BE v0.1.45 · 10.12.2026\n\n- Einverständniserklärung übernimmt Ticket-/Ausweishinweise passend zur ÖPNV-Auswahl.\n- Rückkehrhinweise werden abhängig von selbstständigem Heimweg oder gemeinsamer Rückfahrt ergänzt.\n- Statische Fahrschein-Aufforderung entfernt; die Zustimmung der Eltern bzw. Sorgeberechtigten bleibt verpflichtend.\n- PDF, bearbeitbare DOCX-Vorlage, Serienbrief und Versandtext verwenden dieselbe Logik.\n\n## Antrag BE v0.1.44 · 10.12.2026
 
 - Schulaushang und Lernsax-Ankündigung nach gemeinsam festgelegten Textregeln neu aufgebaut.
 - Veranstaltungsart, kompakte Pflicht-/Optionstexte, persönliche Anmeldung und optionale Online-Anmeldung.
