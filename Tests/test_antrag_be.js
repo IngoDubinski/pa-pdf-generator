@@ -267,7 +267,7 @@ test('Hinweise sind optional, standardmäßig leer und werden gespeichert', () =
 test('Kopf- und Fußzeile zeigen dieselbe aktuelle Version', () => {
   assert.match(html, /Antrag BE <small>v0\\.1\\.44/);
   assert.match(html, /Antrag BE v0\\.1\\.44/);
-  assert.match(html, /antrag-be-app\.js\?v=1660/);
+  assert.match(html, /antrag-be-app\.js\?v=1661/);
 });
 
 test('Vier-Seiten-Layout hat alle fünf Absatzanker und das Datumfeld', () => {
