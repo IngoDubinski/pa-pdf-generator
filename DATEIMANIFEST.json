@@ -196,8 +196,8 @@
   },
   {
     "path": "Tests/test_antrag_be.js",
-    "bytes": 15548,
-    "sha256": "1b89e8254fa8a4ea73a8022883e685741bcc1878c299e4e986b61380ea4017b7"
+    "bytes": 15556,
+    "sha256": "5212964da88c7449cd0ec2fb4d07565baf28a7d9b297d9c1c07cd0aa07d9ae70"
   },
   {
     "path": "Tests/test_ep_form_transparency.js",
