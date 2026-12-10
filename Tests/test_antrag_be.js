@@ -79,10 +79,12 @@ test('Treffpunkt-Dropdown hat Standardwerte und Freitextoption', () => {
 test('Treffpunkt wird in LernSax, E-Mail, Aushang und Einverständnisdaten verwendet', async () => {
   const lernSource = sourceBetween('function lernSaxText', '\n\nasync function aushangDocx');
   const emailSource = sourceBetween('function consentEmailText', '\nasync function consentPdf');
+  const logisticsSource = sourceBetween('function consentLogistics', '\nfunction consentValues');
+  const logistics = new Function(logisticsSource + '; return consentLogistics;')();
   const valuesSource = sourceBetween('function consentValues', '\nasync function loadConsentTemplate');
   const lern = new Function('normClass', lernSource + '; return lernSaxText;')(normClass);
-  const email = new Function('consentShortDate', 'consentWeekday',
-    emailSource + '; return consentEmailText;')(consentShortDate, consentWeekday);
+  const email = new Function('consentShortDate', 'consentWeekday', 'consentLogistics',
+    emailSource + '; return consentEmailText;')(consentShortDate, consentWeekday, logistics);
   const values = new Function('consentDate', 'compact', 'getNameParts', 'normClass',
     valuesSource + '; return consentValues;')(
       consentShortDate, value => String(value || '').split(/[,;\n]/).map(x => x.trim()).filter(Boolean),
