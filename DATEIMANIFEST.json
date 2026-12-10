@@ -195,6 +195,11 @@
     "sha256": "cf11b05b40c46073feb0e6afd6cfd6747f5e7c6c973495624a26508846961d04"
   },
   {
+    "path": "Tests/test_antrag_be.js",
+    "bytes": 14697,
+    "sha256": "840ff09d6bfc4c8460ee3683d4e4cb0e4d5c9cfc39473a76dbb5f80d8d2a8790"
+  },
+  {
     "path": "Tests/test_ep_form_transparency.js",
     "bytes": 4494,
     "sha256": "826a4928d9b2e556499290d2db79b0b48def6a1d3513c13a00e3aeb296604ccd"
