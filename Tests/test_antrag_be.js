@@ -9,6 +9,8 @@ const html = fs.readFileSync(root + '/antrag-be.html', 'utf8');
 const app = fs.readFileSync(root + '/antrag-be-app.js', 'utf8');
 const layout = fs.readFileSync(root + '/antrag-be-layout.js', 'utf8');
 const css = fs.readFileSync(root + '/antrag-be.css', 'utf8');
+const notices = fs.readFileSync(root + '/be-announcements.js', 'utf8');
+const profile = fs.readFileSync(root + '/profil.js', 'utf8');
 
 function sourceBetween(start, end) {
   const a = app.indexOf(start);
@@ -263,9 +265,9 @@ test('Hinweise sind optional, standardmäßig leer und werden gespeichert', () =
 });
 
 test('Kopf- und Fußzeile zeigen dieselbe aktuelle Version', () => {
-  assert.match(html, /Antrag BE <small>v0\.1\.42/);
-  assert.match(html, /Antrag BE v0\.1\.42/);
-  assert.match(html, /antrag-be-app\.js\?v=1658/);
+  assert.match(html, /Antrag BE <small>v0\.1\.43/);
+  assert.match(html, /Antrag BE v0\.1\.43/);
+  assert.match(html, /antrag-be-app\.js\?v=1660/);
 });
 
 test('Vier-Seiten-Layout hat alle fünf Absatzanker und das Datumfeld', () => {
@@ -276,4 +278,17 @@ test('Vier-Seiten-Layout hat alle fünf Absatzanker und das Datumfeld', () => {
 
 test('Offline-Zugriff blendet den Antrag-BE-Bereich ohne Freigabelink ein', () => {
   assert.match(html, /if\(PAAccess\.allowed\(\)\)document\.getElementById\('beApp'\)\.hidden=false/);
+});
+
+
+test('Allgemeiner Schulaushang und Lernsax-Werbung sind getrennte Ausgaben ohne Teilnehmerliste', () => {
+  assert.match(html, /data-doc="schoolNotice"/);
+  assert.match(html, /data-doc="lernSaxPromo"/);
+  assert.match(app, /PABEAnnouncements\.addSchoolNotice/);
+  assert.match(app, /PABEAnnouncements\.addLernsax/);
+  assert.match(notices, /11 Schulaushang\.docx/);
+  assert.match(notices, /12 Schulaushang\.pdf/);
+  assert.match(notices, /13 Lernsax-Ankündigung\.txt/);
+  assert.doesNotMatch(notices, /students\.map|selectedStudents|roster/);
+  assert.match(profile, /obj\.announcements/);
 });
