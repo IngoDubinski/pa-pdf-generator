@@ -265,8 +265,8 @@ test('Hinweise sind optional, standardmäßig leer und werden gespeichert', () =
 });
 
 test('Kopf- und Fußzeile zeigen dieselbe aktuelle Version', () => {
-  assert.match(html, /Antrag BE <small>v0\.1\.43/);
-  assert.match(html, /Antrag BE v0\.1\.43/);
+  assert.match(html, /Antrag BE <small>v0\\.1\\.44/);
+  assert.match(html, /Antrag BE v0\\.1\\.44/);
   assert.match(html, /antrag-be-app\.js\?v=1660/);
 });
 
@@ -292,3 +292,5 @@ test('Allgemeiner Schulaushang und Lernsax-Werbung sind getrennte Ausgaben ohne 
   assert.doesNotMatch(notices, /students\.map|selectedStudents|roster/);
   assert.match(profile, /obj\.announcements/);
 });
+
+test('Abgestimmte Ankündigungsregeln und optionales Firmenlogo sind vorhanden', () => { assert.match(html, /id="includeCompanyLogo"/); assert.match(html, /id="aloneHome"/); assert.match(html, /id="privacyNoticeEnabled"/); assert.match(app, /Firmenlogo\//); assert.match(notices, /Du möchtest dabei sein\? Dann melde dich rechtzeitig an!/); assert.match(notices, /Zustimmung der Eltern bzw\. Sorgeberechtigten/); });
