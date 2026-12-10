@@ -1,3 +1,12 @@
+## Antrag BE v0.1.44 · 10.12.2026
+
+- Schulaushang und Lernsax-Ankündigung nach gemeinsam festgelegten Textregeln neu aufgebaut.
+- Veranstaltungsart, kompakte Pflicht-/Optionstexte, persönliche Anmeldung und optionale Online-Anmeldung.
+- ÖPNV-Hinweise und Rückfahrt-Auswahl differenziert; selbstständiger Heimweg vor Ort separat auswählbar.
+- Datenschutzhinweis nur nach Aktivierung, mit editierbarer Formulierung und Firmen-Platzhalter.
+- Firmenlogo optional hochladen, in Schulaushang einbetten und bei Aktivierung zusätzlich unter `Firmenlogo/` im ZIP ablegen.
+- Veranstaltungs-JSON auf Version 5 erweitert; ältere Versionen bleiben ladbar.
+
 ## Antrag BE v0.1.43 · 10.12.2026
 
 - Allgemeiner Schulaushang ohne Teilnehmerdaten als bearbeitbare DOCX- und druckfertige PDF-Ausgabe ergänzt.

@@ -25,3 +25,4 @@ html[data-theme="dark"] .be-forms-import input[type=file]{background:#26374a;col
 .panel>#logoStatus{margin:8px 0 0}.panel>#logoStatus:empty{display:none}
 
 .be-announcement-editor{margin:14px 0;padding:13px;border:1px solid #aab5c577;border-radius:8px}.be-announcement-editor summary{cursor:pointer;font-weight:700}.be-announcement-editor label{display:flex;flex-direction:column;gap:6px;margin:12px 0;font-weight:600}.be-announcement-editor textarea{width:100%;padding:10px;border:1px solid #aab5c5;border-radius:7px;background:var(--panel,#fff);color:inherit;font:inherit;line-height:1.45}
+.be-inline-check{display:flex;align-items:center;gap:8px;font-weight:600}.be-inline-check input{width:auto}

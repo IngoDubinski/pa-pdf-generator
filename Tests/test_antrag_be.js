@@ -152,7 +152,7 @@ test('Aushang enthält Berufsfeld, Ausbildungsberufe, Treffpunkt und mindestens 
 });
 
 test('Veranstaltungs-JSON v4 speichert die vollständige Veranstaltung und Teilnehmerliste', () => {
-  assert.match(app, /version:4,event:data\(\),logo:/);
+  assert.match(app, /version:5,event:data\(\),logo:/);
   assert.match(app, /roster:roster\.map/);
   assert.match(app, /selected:\[\.\.\.selected\]/);
   assert.match(app, /evReceived:\[\.\.\.evReceived\]/);
@@ -265,9 +265,9 @@ test('Hinweise sind optional, standardmäßig leer und werden gespeichert', () =
 });
 
 test('Kopf- und Fußzeile zeigen dieselbe aktuelle Version', () => {
-  assert.match(html, /Antrag BE <small>v0\.1\.43/);
-  assert.match(html, /Antrag BE v0\.1\.43/);
-  assert.match(html, /antrag-be-app\.js\?v=1660/);
+  assert.match(html, /Antrag BE <small>v0\\.1\\.44/);
+  assert.match(html, /Antrag BE v0\\.1\\.44/);
+  assert.match(html, /antrag-be-app\.js\?v=1661/);
 });
 
 test('Vier-Seiten-Layout hat alle fünf Absatzanker und das Datumfeld', () => {
@@ -292,3 +292,7 @@ test('Allgemeiner Schulaushang und Lernsax-Werbung sind getrennte Ausgaben ohne 
   assert.doesNotMatch(notices, /students\.map|selectedStudents|roster/);
   assert.match(profile, /obj\.announcements/);
 });
+
+test('Abgestimmte Ankündigungsregeln und optionales Firmenlogo sind vorhanden', () => { assert.match(html, /id="includeCompanyLogo"/); assert.match(html, /id="aloneHome"/); assert.match(html, /id="privacyNoticeEnabled"/); assert.match(app, /Firmenlogo\//); assert.match(notices, /Du möchtest dabei sein\? Dann melde dich rechtzeitig an!/); assert.match(notices, /Zustimmung der Eltern bzw\. Sorgeberechtigten/); });
+
+test('Firmenlogo-Export und bedingte Ankündigungstexte sind konfigurierbar', () => { assert.match(app, /includeCompanyLogo/); assert.match(app, /Firmenlogo\//); assert.match(app, /aloneHome/); assert.match(app, /privacyNoticeEnabled/); assert.match(notices, /DATENSCHUTZ:d\.privacyNoticeEnabled\?/); assert.match(notices, /PLAETZE:d\.capacity/); assert.match(notices, /Du möchtest dabei sein\? Dann melde dich rechtzeitig an!/); });
