@@ -92,7 +92,7 @@
   {
     "path": "CHANGELOG.md",
     "bytes": 12129,
-    "sha256": "a6ec25eefc8e43e1f8fdaa162c80f948a330f8d3e925aa5c6af5441747ae5237"
+    "sha256": "8ff450ebe7175c2206ce242ffb9162c1ee7ac8bda48e8a151b2a41d1e9d1aaeb"
   },
   {
     "path": "DATENSCHUTZ_UND_GITHUB.md",
@@ -197,7 +197,7 @@
   {
     "path": "Tests/test_antrag_be.js",
     "bytes": 15548,
-    "sha256": "d1b2fbc053ed517ed30293895a2a9a0dcb3bd68727bbdddf51d30b8b9f831daf"
+    "sha256": "1b89e8254fa8a4ea73a8022883e685741bcc1878c299e4e986b61380ea4017b7"
   },
   {
     "path": "Tests/test_ep_form_transparency.js",
@@ -302,17 +302,17 @@
   {
     "path": "antrag-be-app.js",
     "bytes": 76765,
-    "sha256": "be2180fe1e0912ab78b2741917b5f4750044363047519c2faade66335413d4de"
+    "sha256": "1ecf31cd0717d067ced84431ef3a12fa50ee7c10a4ffd9cdd52fa2aa42a96dac"
   },
   {
     "path": "antrag-be.css",
     "bytes": 3879,
-    "sha256": "ea433b6f0ccfbce785bdd9413174c3204a928a60867e6ae36abfcecb793a6d93"
+    "sha256": "9eee0c04883a27d987c148fd572c7ee3279f4a58d2e9a0817a76b3e84e6d58d3"
   },
   {
     "path": "antrag-be.html",
     "bytes": 13024,
-    "sha256": "9b75f6248df81bc1ad418d07a50745c7c032c24816ffc1764a1bcc3aa86d3603"
+    "sha256": "7024d034ee945194ffa41282dcaac039726c0c837cb22ecf74b55088727208f8"
   },
   {
     "path": "app.js",
@@ -327,7 +327,7 @@
   {
     "path": "be-announcements.js",
     "bytes": 8656,
-    "sha256": "60318af0f772cbd6fb42c83094bdcc98cdc71dbea0cb00e9d97f42460401c64c"
+    "sha256": "b8f6ea462913eac24f674e8f6c49011938e4e1f3fc2c195f227c8a2bbca96ee6"
   },
   {
     "path": "captcha-beispiel.png",
@@ -427,12 +427,12 @@
   {
     "path": "profil.html",
     "bytes": 3649,
-    "sha256": "03088bb8a90e78c346fe1d2448c7856ae7e70569e5e28121bc259f43fec1f5cc"
+    "sha256": "782540417d24d951d417d1d4b189194d9230f0d40d193081f22fef4b0e796cde"
   },
   {
     "path": "profil.js",
     "bytes": 5790,
-    "sha256": "a997f3caebb126d1db0f01399fecfeb8697bdf8cc21cbdd1f64ea384affa9981"
+    "sha256": "b9038d54716201006d974def0376822153647dd325d5e7bed88821b28db70e77"
   },
   {
     "path": "progress-ui.css",
