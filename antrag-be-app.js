@@ -690,9 +690,7 @@ async function consentDocx(d,people,templateBytes){
   // Vor- und Nachname in einer kompakten Zeile zusammenführen.
   const firstNameParagraph=block.find(node=>node.localName==='p'&&node.textContent.includes('Vorname:'));
   if(firstNameParagraph){
-   const runs=[...firstNameParagraph.getElementsByTagNameNS(W,'t')];
-   let kept=false;
-   for(const t of runs){if(!kept){t.textContent=t.textContent.replace('Vorname:','Name:');kept=true;}else t.textContent='';}
+   for(const t of [...firstNameParagraph.getElementsByTagNameNS(W,'t')])t.textContent=t.textContent.replace('Vorname:','Name:').replace('Nachname:','');
   }
   const lastNameParagraph=block.findIndex(node=>node.localName==='p'&&node.textContent.includes('Nachname:'));
   if(lastNameParagraph>=0)block.splice(lastNameParagraph,1);
