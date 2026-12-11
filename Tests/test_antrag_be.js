@@ -306,6 +306,6 @@ test('Einverständniserklärung übernimmt passende Ticket- und Rückkehrhinweis
  assert.match(app,/gemeinsame Rückfahrt zur Schule/);
  assert.match(app,/selbstständig nach Hause/);
  assert.match(app,/consentLogistics\(d\)\.join\(nl\)/);
- assert.match(app,/for\(const line of consentLogistics\(d\)\)/);
- assert.match(app,/Zustimmung für die Exkursion/);
+ assert.match(app,/consentLogistics\(d\)\.filter\(line=>d\.returnPlace!=='klotzsche'/);
+ assert.match(app,/Zustimmung für die Exkursion/);\n assert.match(app,/Nach der Veranstaltung erfolgt eine gemeinsame Rückfahrt ins Stadtgebiet Klotzsche/);\n assert.match(app,/FIRST_NAME:student\?\(\[first,last\]\.filter\(Boolean\)\.join\(' '\)/);
 });
