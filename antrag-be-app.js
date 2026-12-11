@@ -512,8 +512,8 @@ function consentValues(d,student){
   EV_DEADLINE:consentDate(d.evdeadline||d.deadline),
   STUDENT_FULL:student?[first,last].filter(Boolean).join(' '):'Schüler/in',
   CLASS:student?normClass(student.cls):'________',
-  FIRST_NAME:student?(first||'________________'):'________________',
-  LAST_NAME:student?(last||'________________'):'________________'};
+  FIRST_NAME:student?([first,last].filter(Boolean).join(' ')||'________________'):'________________',
+  LAST_NAME:''};
 }
 async function loadConsentTemplate(){
  const response=await fetch('Vorlagen/BE/Einverstaendnis_Briefvorlage.docx',{cache:'no-cache'});
@@ -599,10 +599,14 @@ async function consentPdf(d,templateBytes){
  drawAt('Klasse: __________',left+255,{size:11,bold:true});y-=20;
  drawRich([{text:'Werte Eltern,'}],{after:5});
  drawRich([{text:'bitte bestätigen Sie mit Ihrer Unterschrift die '},{text:'Teilnahme Ihrer Tochter/Ihres Sohnes an der Berufs-/Betriebserkundung '+company+' am '+date+'. Ohne die Bestätigung darf Ihr Kind nicht an der Erkundung teilnehmen.',bold:true}],{after:10});
- drawRich([{text:'Mein Kind darf nach der Veranstaltung alleine den Rückweg antreten, ansonsten erfolgt die Begleitung durch den Praxisberater bis zur Schule bzw. nächstgelegene Haltestelle in Schulnähe.',bold:true}],{after:2});
- const yesX=220,noX=365,box=9;
- drawAt('Ja',yesX,y,{bold:true});page.drawRectangle({x:yesX+17,y:y-1,width:box,height:box,borderColor:P.rgb(0,0,0),borderWidth:.8});
- drawAt('Nein',noX,y,{bold:true});page.drawRectangle({x:noX+31,y:y-1,width:box,height:box,borderColor:P.rgb(0,0,0),borderWidth:.8});y-=22;
+ if(d.returnPlace==='klotzsche'){
+  drawRich([{text:'Nach der Veranstaltung erfolgt eine gemeinsame Rückfahrt ins Stadtgebiet Klotzsche (voraussichtlich '+(d.returnTime||'16:45')+' Uhr) oder bei Erlaubnis Entlassung vor Ort.',bold:true}],{after:12});
+ }else{
+  drawRich([{text:'Mein Kind darf nach der Veranstaltung alleine den Rückweg antreten, ansonsten erfolgt die Begleitung durch den Praxisberater bis zur Schule bzw. nächstgelegene Haltestelle in Schulnähe.',bold:true}],{after:2});
+  const yesX=220,noX=365,box=9;
+  drawAt('Ja',yesX,y,{bold:true});page.drawRectangle({x:yesX+17,y:y-1,width:box,height:box,borderColor:P.rgb(0,0,0),borderWidth:.8});
+  drawAt('Nein',noX,y,{bold:true});page.drawRectangle({x:noX+31,y:y-1,width:box,height:box,borderColor:P.rgb(0,0,0),borderWidth:.8});y-=22;
+ }
  drawRich([{text:'Diese Bestätigung bitte bis '+consentDate(d.evdeadline||d.deadline)+' beim Praxisberater abgeben!',bold:true}],{after:23});
  drawRich([{text:'Unterschrift Sorgeberechtigte(r): ........................................................'}],{size:10.5,after:18});
  drawRich([{text:'Mit freundlichem Gruß'}],{size:11,after:1});
@@ -683,10 +687,27 @@ async function consentDocx(d,people,templateBytes){
    for(const [key,replacement] of Object.entries(values))value=value.split('{{'+key+'}}').join(String(replacement??''));
    t.textContent=value;
   }
+  // Vor- und Nachname in einer kompakten Zeile zusammenführen.
+  const firstNameParagraph=block.find(node=>node.localName==='p'&&node.textContent.includes('Vorname:'));
+  if(firstNameParagraph){
+   const runs=[...firstNameParagraph.getElementsByTagNameNS(W,'t')];
+   let kept=false;
+   for(const t of runs){if(!kept){t.textContent=t.textContent.replace('Vorname:','Name:');kept=true;}else t.textContent='';}
+  }
+  const lastNameParagraph=block.findIndex(node=>node.localName==='p'&&node.textContent.includes('Nachname:'));
+  if(lastNameParagraph>=0)block.splice(lastNameParagraph,1);
+  if(d.returnPlace==='klotzsche'){
+   const returnIndex=block.findIndex(node=>node.localName==='p'&&node.textContent.includes('Mein Kind darf nach der Veranstaltung'));
+   if(returnIndex>=0){
+    block[returnIndex]=addConsentParagraph('Nach der Veranstaltung erfolgt eine gemeinsame Rückfahrt ins Stadtgebiet Klotzsche (voraussichtlich '+(d.returnTime||'16:45')+' Uhr) oder bei Erlaubnis Entlassung vor Ort.');
+    const yesNoIndex=block.findIndex((node,i)=>i>returnIndex&&node.localName==='p'&&/Ja/.test(node.textContent)&&/Nein/.test(node.textContent));
+    if(yesNoIndex>=0)block.splice(yesNoIndex,1);
+   }
+  }
   const meetingIndex=block.findIndex(node=>node.localName==='p'&&node.textContent.includes(values.MEETING_PLACE));
   const ticketIndex=block.findIndex(node=>node.localName==='p'&&/Fahrausweis|Fahrschein/.test(node.textContent));
   if(ticketIndex>=0)block.splice(ticketIndex,1);
-  if(meetingIndex>=0){const dynamic=consentLogistics(d).map(addConsentParagraph);block.splice(meetingIndex+1,0,...dynamic);}
+  if(meetingIndex>=0){const dynamic=consentLogistics(d).filter(line=>d.returnPlace!=='klotzsche'||!line.includes('gemeinsame Rückfahrt ins Stadtgebiet Klotzsche')).map(addConsentParagraph);block.splice(meetingIndex+1,0,...dynamic);}
 
   if(index){
    const firstParagraph=block.find(node=>node.localName==='p');
