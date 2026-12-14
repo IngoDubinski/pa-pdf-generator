@@ -33,6 +33,13 @@
         a.textContent = label;
         if (location.pathname.endsWith('/' + href)) a.setAttribute('aria-current', 'page');
         nav.append(a);
+        if (href === 'profil.html') {
+          const indicator = document.createElement('span');
+          indicator.id = 'profileActiveIndicator';
+          indicator.className = 'profile-active-indicator';
+          indicator.hidden = true;
+          nav.append(indicator);
+        }
       }
 
       const menu = document.createElement('details');
@@ -76,6 +83,7 @@
         }
       });
       nav.hidden = false;
+      window.dispatchEvent(new Event('pa-nav-ready'));
     } else if (nav) {
       nav.replaceChildren();
       nav.hidden = true;
