@@ -593,10 +593,10 @@ async function consentPdf(d,templateBytes){
  page.drawLine({start:{x:left,y},end:{x:right,y},thickness:.6,dashArray:[1,2],color:P.rgb(0,0,0)});
  y-=21;
  const stubTitle='Berufs-/Betriebserkundung '+company;
- drawAt(stubTitle,left,{size:10.5,bold:true,underline:true});y-=19;
+ drawAt(stubTitle,left,{size:11,bold:true,underline:true});y-=24;
  drawAt('Vorname: ____________________',left,{size:11,bold:true});
- drawAt('Nachname: ___________________',left+260,{size:11,bold:true});y-=18;
- drawAt('Klasse: __________',left,{size:11,bold:true});y-=20;
+ drawAt('Nachname: ___________________',left+260,{size:11,bold:true});y-=30;
+ drawAt('Klasse: __________',left,{size:11,bold:true});y-=32;
  drawRich([{text:'Werte Eltern,'}],{after:5});
  drawRich([{text:'bitte bestätigen Sie mit Ihrer Unterschrift die '},{text:'Teilnahme Ihrer Tochter/Ihres Sohnes an der Berufs-/Betriebserkundung '+company+' am '+date+'. Ohne die Bestätigung darf Ihr Kind nicht an der Erkundung teilnehmen.',bold:true}],{after:10});
  if(d.returnPlace==='klotzsche'){
@@ -691,19 +691,22 @@ async function consentDocx(d,people,templateBytes){
   const firstNameIndex=block.findIndex(node=>node.localName==='p'&&node.textContent.includes('Vorname:'));
   const lastNameIndex=block.findIndex(node=>node.localName==='p'&&node.textContent.includes('Nachname:'));
   if(firstNameIndex>=0){
+   const makeWritingSpace=()=>{const p=doc.createElementNS(W,'w:p'),pPr=doc.createElementNS(W,'w:pPr'),spacing=doc.createElementNS(W,'w:spacing');spacing.setAttributeNS(W,'w:after','120');spacing.setAttributeNS(W,'w:line','300');spacing.setAttributeNS(W,'w:lineRule','auto');pPr.append(spacing);p.append(pPr);return p;};
    const nameParagraph=doc.createElementNS(W,'w:p');
    const pPr=doc.createElementNS(W,'w:pPr'),spacing=doc.createElementNS(W,'w:spacing');
-   spacing.setAttributeNS(W,'w:after','80');pPr.append(spacing);nameParagraph.append(pPr);
-   const r=doc.createElementNS(W,'w:r'),rp=doc.createElementNS(W,'w:rPr'),b=doc.createElementNS(W,'w:b'),t=doc.createElementNS(W,'w:t');
+   spacing.setAttributeNS(W,'w:after','120');pPr.append(spacing);nameParagraph.append(pPr);
+   const r=doc.createElementNS(W,'w:r'),rp=doc.createElementNS(W,'w:rPr'),b=doc.createElementNS(W,'w:b'),fonts=doc.createElementNS(W,'w:rFonts'),size=doc.createElementNS(W,'w:sz'),t=doc.createElementNS(W,'w:t');
+   fonts.setAttributeNS(W,'w:ascii','Arial');fonts.setAttributeNS(W,'w:hAnsi','Arial');rp.append(b,fonts);size.setAttributeNS(W,'w:val','22');rp.append(size);
    rp.append(b);t.textContent='Vorname: ____________________     Nachname: ____________________';t.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve');r.append(rp,t);nameParagraph.append(r);
    const oldName=block[firstNameIndex];
-   const titleIndex=block.findIndex(node=>node.localName==='p'&&node.textContent.includes('{{EVENT_TITLE}}'));
    if(oldName.textContent.includes('{{EVENT_TITLE}}')){
     for(const textNode of [...oldName.getElementsByTagNameNS(W,'t')])textNode.textContent=textNode.textContent.replace(/Vorname:.*$/,'').replace(/Nachname:.*$/,'');
-    block.splice(firstNameIndex+1,0,nameParagraph);
-   }else block.splice(firstNameIndex,1,nameParagraph);
+    block.splice(firstNameIndex+1,0,nameParagraph,makeWritingSpace());
+   }else block.splice(firstNameIndex,1,nameParagraph,makeWritingSpace());
   }
   if(lastNameIndex>=0&&lastNameIndex!==firstNameIndex)block.splice(lastNameIndex>firstNameIndex?lastNameIndex:lastNameIndex,1);
+  const classIndex=block.findIndex(node=>node.localName==='p'&&node.textContent.includes('Klasse:'));
+  if(classIndex>=0)block.splice(classIndex+1,0,makeWritingSpace());
   if(d.returnPlace==='klotzsche'){
    const returnIndex=block.findIndex(node=>node.localName==='p'&&node.textContent.includes('Mein Kind darf nach der Veranstaltung'));
    if(returnIndex>=0){
