@@ -495,7 +495,7 @@ function consentDate(value){
 
  function consentLogistics(d){
   const lines=[];
-  const transport={ticket:'Bitte ein gültiges ÖPNV-Ticket mitbringen.',provided:'Das benötigte ÖPNV-Ticket wird gestellt.',refund:'Bitte ein gültiges ÖPNV-Ticket mitbringen; die Erstattung ist möglich.', 'ticket-id':'Bitte ein gültiges ÖPNV-Ticket und einen Ausweis mitbringen.', 'refund-id':'Bitte ein gültiges ÖPNV-Ticket und einen Ausweis mitbringen; die Erstattung ist möglich.'};
+  const transport={ticket:'Bitte ein gültiges ÖPNV-Ticket mitbringen.',provided:'Das benötigte ÖPNV-Ticket wird gestellt.',refund:'Bitte ein gültiges ÖPNV-Ticket mitbringen; die Erstattung ist möglich.', 'ticket-id':'Bitte ein gültiges ÖPNV-Ticket mitbringen. Bitte gültigen Personalausweis bzw. behelfsweise einen aktuellen Schülerausweis mitbringen.', 'refund-id':'Bitte ein gültiges ÖPNV-Ticket mitbringen. Bitte gültigen Personalausweis bzw. behelfsweise einen aktuellen Schülerausweis mitbringen. Die Erstattung ist möglich.'};
   if(d.hints&&d.hints!=='custom'&&transport[d.hints])lines.push(transport[d.hints]);
   if(d.hints==='custom'&&d.hintsCustom)lines.push(d.hintsCustom.trim());
   const mode=returnMode(d);
