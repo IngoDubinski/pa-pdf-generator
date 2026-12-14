@@ -407,5 +407,13 @@ test('Schulaushang 11 und 12 werden nicht mehr angeboten oder erzeugt', () => {
  assert.doesNotMatch(app,/addSchoolNotice\(zip/);
  assert.doesNotMatch(ann,/async function addSchoolNotice/);
  assert.match(app,/if\(chosen\.has\('lernSaxPromo'\)\)window\.PABEAnnouncements\.addLernsax/);
- assert.match(html,/antrag-be-app\.js\?v=1678/);
+ assert.match(html,/antrag-be-app\\.js\\?v=1679/);
+});
+
+
+test('E-Mail-Versandtext enthält Betreff und Hinweis auf Papier-Vordrucke', () => {
+ assert.match(app,/Falls Sie keinen Drucker haben, bekommt Ihr Kind beim Praxisberater auch Vordrucke dafür\./);
+ assert.match(app,/const subject='Betriebserkundung '\+\(d\.company\|\|'Betrieb'\)\+' am '\+date\+' '\+\(weekday\)\+' – Bitte um Einverständniserklärung'/);
+ assert.match(app,/emails\.join\(', '\)\+nl\+nl\+'Betreff: '\+subject/);
+ assert.match(html,/antrag-be-app\.js\?v=1679/);
 });
