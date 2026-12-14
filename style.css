@@ -76,6 +76,5 @@ html[data-theme="dark"] header .nav-info-links a{color:#e7f1ff}
 html[data-theme="dark"] header .nav-info-links a:hover,html[data-theme="dark"] header .nav-info-links a[aria-current="page"]{background:#395572}
 @media(max-width:700px){header .nav-info-links{right:auto;left:0}}
 
-/* Aktiver Profilstatus direkt in der Hauptnavigation */
-header nav .profile-active-indicator{color:#39c878;font-weight:700;font-size:.9rem;white-space:nowrap;padding:4px 0}
-header nav .profile-active-indicator:before{content:'● ';font-size:.8em}
+/* Aktives Profil ersetzt die normale Beschriftung des Profil-Menüpunktes */
+header nav>a.profile-active{color:#39c878;font-weight:700}
