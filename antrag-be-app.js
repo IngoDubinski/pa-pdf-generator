@@ -5,6 +5,7 @@ let roster=[],selected=new Set(),evReceived=new Set(),pendingSaved=null,printUrl
 const SCHOOL_TEMPLATE_KEY='pa-be-school-template-v1';
 const FIELDS=['noticeType','company','date','address','from','to','meeting','meettime','returnMode','returnTime','deadline','evdeadline','field','jobs','capacity','transport','leader','companions','signup','hints','program','remarks','eventType','pedagogical','leaderFullName','leaderRole','leaderAddress','hintsCustom','privacyNoticeText'];
 const returnMode=d=>['on_site','independent','klotzsche','school'].includes(d?.returnMode)?d.returnMode:d?.aloneHome?'independent':d?.returnPlace==='klotzsche'?'klotzsche':d?.returnPlace==='school'?'school':'on_site';
+const returnDescription=d=>({on_site:'Veranstaltung endet vor Ort; optionale Rückbegleitung durch den Praxisberater bis ins Stadtgebiet Klotzsche (Einverständnis der Eltern erforderlich)',independent:'Veranstaltung endet vor Ort; selbstständige Rückfahrt der Schülerinnen und Schüler',klotzsche:'Gemeinsame Rückfahrt ins Stadtgebiet Klotzsche',school:'Gemeinsame Rückfahrt zur Schule'})[returnMode(d)];
 const val=id=>$(id).value.trim(), data=()=>{const out=Object.fromEntries(FIELDS.map(x=>[x,val(x)]));if(out.meeting==='__custom__')out.meeting=val('meetingCustom');out.privacyNoticeEnabled=$('privacyNoticeEnabled')?.checked||false;return out;};
 function syncMeetingCustom(){const custom=$('meeting').value==='__custom__';$('meetingCustom').hidden=!custom;}
 $('meeting').addEventListener('change',syncMeetingCustom);
@@ -175,7 +176,7 @@ function setCell(tc,text){if(!tc)return;const ts=[...tc.getElementsByTagNameNS('
 function tableCells(row){return [...row.childNodes].filter(e=>e.localName==='tc');}
 function setAt(table,ri,ci,text){const rows=[...table.childNodes].filter(x=>x.localName==='tr'),cells=tableCells(rows[ri]);if(!cells[ci])throw Error('Die Exkursionsantrag-Vorlage hat eine unerwartete Tabellenstruktur.');setCell(cells[ci],text);}
 function desc(d){return `Betriebserkundung ${d.company}`;}
-function lernSaxText(d,students){const names=students.map(st=>normClass(st.cls)+' '+st.name).join('\n');return [`Betriebserkundung ${d.company||'TITEL'}`,`Treff: ${d.meettime||'TREFFZEIT'} Uhr · ${d.meeting||'Haupteingang der Schule'}`,'Begleitung durch Praxisberater',`Veranstaltung von ${d.from||'UHRZEIT'} bis ${d.to||'UHRZEIT'}`,`Adresse: ${d.address||'ADRESSE'}`,'','Folgende SuS sind angemeldet:','',names,'','Zustimmung der Eltern liegt vor. Falls keine Freistellung vom Unterricht möglich ist, bitte um kurze Info. Viele Grüße, Ralf'].join('\n');}
+function lernSaxText(d,students){const names=students.map(st=>normClass(st.cls)+' '+st.name).join('\n');return [`Betriebserkundung ${d.company||'TITEL'}`,`Treff: ${d.meettime||'TREFFZEIT'} Uhr · ${d.meeting||'Haupteingang der Schule'}`,'Begleitung durch Praxisberater',`Veranstaltung von ${d.from||'UHRZEIT'} bis ${d.to||'UHRZEIT'}`,`Adresse: ${d.address||'ADRESSE'}`,`Rückkehr: ${returnDescription(d)}`,'','Folgende SuS sind angemeldet:','',names,'','Zustimmung der Eltern liegt vor. Falls keine Freistellung vom Unterricht möglich ist, bitte um kurze Info. Viele Grüße, Ralf'].join('\n');}
 
 async function aushangDocx(d,students){
  const ordered=[...students].sort(compareStudents),W='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
@@ -246,7 +247,7 @@ async function schoolDoc(d,students){
   39:'',
   44:'',47:'',48:'',49:'',52:'',
   73:shortDate(d.date).slice(0,6),75:d.meettime||d.from,78:d.meeting||'Schuleingang',
-  80:shortDate(d.date).slice(0,6),82:d.returnTime||d.to,85:returnMode(d),
+  80:shortDate(d.date).slice(0,6),82:d.returnTime||d.to,85:returnDescription(d),
   92:d.pedagogical||'Kennenlernen von Berufsfeldern und Ausbildungsberufen durch eine Betriebserkundung',
   103:'',
   117:d.leaderFullName||d.leader||'',122:d.leaderRole||'Praxisberater',128:d.leaderAddress||'',
