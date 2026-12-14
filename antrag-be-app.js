@@ -800,6 +800,9 @@ async function generate(){if(busy)return;
  $('status').textContent='Fertig: '+made.join(', ')+'. Alle Dateien liegen im ZIP.';
  }catch(e){console.error(e);$('status').textContent='Erstellung fehlgeschlagen: '+e.message;}finally{busy=false;$('generate').disabled=false;}
 }
+const selectAllDocuments=$('selectAllDocuments'),documentOptions=[...document.querySelectorAll('.be-document-group [data-doc]')];
+selectAllDocuments.addEventListener('change',()=>{documentOptions.forEach(option=>option.checked=selectAllDocuments.checked);});
+documentOptions.forEach(option=>option.addEventListener('change',()=>{selectAllDocuments.checked=documentOptions.every(item=>item.checked);selectAllDocuments.indeterminate=documentOptions.some(item=>item.checked)&&!selectAllDocuments.checked;}));
 $('generate').onclick=generate;
 
 function bytesToBase64(bytes){let binary='';for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return btoa(binary);}
