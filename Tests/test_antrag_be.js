@@ -307,7 +307,9 @@ test('Einverständniserklärung übernimmt passende Ticket- und Rückkehrhinweis
  assert.match(app,/selbstständig nach Hause/);
  assert.match(app,/consentLogistics\(d\)\.join\(nl\)/);
  assert.match(app,/consentLogistics\(d\)\.filter\(line=>d\.returnPlace!=='klotzsche'/);
- assert.match(app,/Zustimmung für die Exkursion/);\n assert.match(app,/Nach der Veranstaltung erfolgt eine gemeinsame Rückfahrt ins Stadtgebiet Klotzsche/);\n assert.match(app,/FIRST_NAME:student\?\(\[first,last\]\.filter\(Boolean\)\.join\(' '\)/);
+ assert.match(app,/Zustimmung für die Exkursion/);
+ assert.match(app,/Nach der Veranstaltung erfolgt eine gemeinsame Rückfahrt ins Stadtgebiet Klotzsche/);
+ assert.match(app,/FIRST_NAME:student\?\(\[first,last\]\.filter\(Boolean\)\.join\(' '\)/);
 });
 
 test('Aushang bleibt kompakt und Einverständnis-Namenszeile überlappt nicht', () => {
