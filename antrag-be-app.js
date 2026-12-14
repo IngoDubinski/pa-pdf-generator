@@ -789,8 +789,7 @@ async function generate(){if(busy)return;
  if(chosen.has('emailTxt'))zip.file(folder+'08 E-Mail-Versandtext '+clean(d.company)+' '+consentShortDate(d.date)+'.txt',consentEmailText(d,students));
  if(chosen.has('lernSaxTxt'))zip.file(folder+'09 Eintrag Lernsax.txt',lernSaxText(d,students));
  if(chosen.has('aushang'))zip.file(folder+'10 Aushang Lehrerzimmer.docx',await aushangDocx(d,students));
- if((chosen.has('schoolNotice')||chosen.has('lernSaxPromo'))&&!window.PABEAnnouncements)throw Error('Ankündigungsmodul nicht geladen. Bitte Seite neu laden.');
- if(chosen.has('schoolNotice'))await window.PABEAnnouncements.addSchoolNotice(zip,folder,d,{logoDataUrl,logoFileName});
+ if(chosen.has('lernSaxPromo')&&!window.PABEAnnouncements)throw Error('Ankündigungsmodul nicht geladen. Bitte Seite neu laden.');
  if(logoDataUrl){const ext='png';const raw=atob(logoDataUrl.split(',')[1]);const bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));zip.file(folder+'Firmenlogo/'+clean(logoFileName.replace(/\.[^.]+$/,''))+'.'+ext,bytes);}
  if(chosen.has('lernSaxPromo'))window.PABEAnnouncements.addLernsax(zip,folder,d);
  zip.file(folder+'Veranstaltung.json',JSON.stringify({version:5,event:d,logo:logoDataUrl?{name:logoFileName,data:logoDataUrl}:null,roster:roster.map(st=>({cls:normClass(st.cls),name:st.name,firstName:st.firstName||'',lastName:st.lastName||'',emails:[...(st.emails||[])],origin:st.origin||''})),selected:[...selected].map(i=>studentKey(roster[i])).filter(Boolean),evReceived:[...evReceived].map(i=>studentKey(roster[i])).filter(Boolean)},null,2));
