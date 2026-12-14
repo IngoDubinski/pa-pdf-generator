@@ -8,10 +8,11 @@
   catch(e){return false;}
  }
  function updateProfileIndicator(){
-  const indicator=document.getElementById("profileActiveIndicator");if(!indicator)return;
-  const active=profileIsActive();indicator.hidden=!active;
-  indicator.textContent=active?"Mein Profil aktiv":"";
-  indicator.setAttribute("aria-label",active?"Persönliches Profil ist aktiv":"");
+  const link=document.getElementById("profileNavLink");if(!link)return;
+  const active=profileIsActive();
+  link.textContent=active?"Mein Profil aktiv":"Mein Profil";
+  link.classList.toggle("profile-active",active);
+  link.setAttribute("aria-label",active?"Mein Profil – Profil ist aktiv":"Mein Profil");
  }
  function apply(){document.documentElement.dataset.theme=theme;const b=document.getElementById("themeToggle");if(b){b.textContent=theme==="dark"?"☀ Hell":"☾ Dunkel";b.setAttribute("aria-pressed",String(theme==="dark"));}updateProfileIndicator();}
  apply();
