@@ -187,7 +187,7 @@ async function aushangDocx(d,students){
  const widths=[1000,1500,3500,3638];
  const cell=(value,width,header,fill)=>'<w:tc><w:tcPr><w:tcW w:w="'+width+'" w:type="dxa"/><w:vAlign w:val="center"/>'+(fill?'<w:shd w:val="clear" w:color="auto" w:fill="'+fill+'"/>':'')+'</w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="0"/><w:jc w:val="center"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:sz w:val="22"/>'+(header?'<w:b/>':'')+'</w:rPr><w:t xml:space="preserve">'+esc(value)+'</w:t></w:r></w:p></w:tc>';
  const makeRow=(values,header,index)=>'<w:tr><w:trPr><w:trHeight w:val="'+(header?500:440)+'" w:hRule="atLeast"/>'+(header?'<w:tblHeader/>':'')+'</w:trPr>'+values.map((v,i)=>cell(v,widths[i],header,header?'F2F2F2':(index%2===0?'DDEBF7':'FFFFFF'))).join('')+'</w:tr>';
- const bodyRows=Math.max(14,ordered.length);
+ const bodyRows=ordered.length+3;
  const table='<w:tbl><w:tblPr><w:tblW w:w="9638" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblBorders><w:top w:val="single" w:sz="8" w:color="404040"/><w:left w:val="single" w:sz="8" w:color="404040"/><w:bottom w:val="single" w:sz="8" w:color="404040"/><w:right w:val="single" w:sz="8" w:color="404040"/><w:insideH w:val="single" w:sz="4" w:color="8EAADB"/><w:insideV w:val="single" w:sz="4" w:color="808080"/></w:tblBorders><w:tblCellMar><w:top w:w="45" w:type="dxa"/><w:left w:w="80" w:type="dxa"/><w:bottom w:w="45" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>'+widths.map(w=>'<w:gridCol w:w="'+w+'"/>').join('')+'</w:tblGrid>'+makeRow(['lfd. Nr.','Klasse','Vorname','Nachname'],true,0)+Array.from({length:bodyRows},(_,i)=>{const st=ordered[i],parts=st?getNameParts(st):['',''];return makeRow([st?String(i+1):'',st?normClass(st.cls):'',parts[0],parts[1]],false,i);}).join('')+'</w:tbl>';
  let logoDrawing='',rels='',media='';
  if(logoDataUrl){
@@ -593,10 +593,10 @@ async function consentPdf(d,templateBytes){
  page.drawLine({start:{x:left,y},end:{x:right,y},thickness:.6,dashArray:[1,2],color:P.rgb(0,0,0)});
  y-=21;
  const stubTitle='Berufs-/Betriebserkundung '+company;
- drawAt(stubTitle,left,{size:10.5,bold:true,underline:true});
- drawAt('Vorname: ____________________',left+255,{size:11,bold:true});y-=15;
- drawAt('Nachname: ___________________',left+255,{size:11,bold:true});y-=15;
- drawAt('Klasse: __________',left+255,{size:11,bold:true});y-=20;
+ drawAt(stubTitle,left,{size:10.5,bold:true,underline:true});y-=19;
+ drawAt('Vorname: ____________________',left,{size:11,bold:true});
+ drawAt('Nachname: ___________________',left+260,{size:11,bold:true});y-=18;
+ drawAt('Klasse: __________',left,{size:11,bold:true});y-=20;
  drawRich([{text:'Werte Eltern,'}],{after:5});
  drawRich([{text:'bitte bestätigen Sie mit Ihrer Unterschrift die '},{text:'Teilnahme Ihrer Tochter/Ihres Sohnes an der Berufs-/Betriebserkundung '+company+' am '+date+'. Ohne die Bestätigung darf Ihr Kind nicht an der Erkundung teilnehmen.',bold:true}],{after:10});
  if(d.returnPlace==='klotzsche'){
@@ -688,12 +688,22 @@ async function consentDocx(d,people,templateBytes){
    t.textContent=value;
   }
   // Vor- und Nachname in einer kompakten Zeile zusammenführen.
-  const firstNameParagraph=block.find(node=>node.localName==='p'&&node.textContent.includes('Vorname:'));
-  if(firstNameParagraph){
-   for(const t of [...firstNameParagraph.getElementsByTagNameNS(W,'t')])t.textContent=t.textContent.replace('Vorname:','Name:').replace('Nachname:','');
+  const firstNameIndex=block.findIndex(node=>node.localName==='p'&&node.textContent.includes('Vorname:'));
+  const lastNameIndex=block.findIndex(node=>node.localName==='p'&&node.textContent.includes('Nachname:'));
+  if(firstNameIndex>=0){
+   const nameParagraph=doc.createElementNS(W,'w:p');
+   const pPr=doc.createElementNS(W,'w:pPr'),spacing=doc.createElementNS(W,'w:spacing');
+   spacing.setAttributeNS(W,'w:after','80');pPr.append(spacing);nameParagraph.append(pPr);
+   const r=doc.createElementNS(W,'w:r'),rp=doc.createElementNS(W,'w:rPr'),b=doc.createElementNS(W,'w:b'),t=doc.createElementNS(W,'w:t');
+   rp.append(b);t.textContent='Vorname: ____________________     Nachname: ____________________';t.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve');r.append(rp,t);nameParagraph.append(r);
+   const oldName=block[firstNameIndex];
+   const titleIndex=block.findIndex(node=>node.localName==='p'&&node.textContent.includes('{{EVENT_TITLE}}'));
+   if(oldName.textContent.includes('{{EVENT_TITLE}}')){
+    for(const textNode of [...oldName.getElementsByTagNameNS(W,'t')])textNode.textContent=textNode.textContent.replace(/Vorname:.*$/,'').replace(/Nachname:.*$/,'');
+    block.splice(firstNameIndex+1,0,nameParagraph);
+   }else block.splice(firstNameIndex,1,nameParagraph);
   }
-  const lastNameParagraph=block.findIndex(node=>node.localName==='p'&&node.textContent.includes('Nachname:'));
-  if(lastNameParagraph>=0)block.splice(lastNameParagraph,1);
+  if(lastNameIndex>=0&&lastNameIndex!==firstNameIndex)block.splice(lastNameIndex>firstNameIndex?lastNameIndex:lastNameIndex,1);
   if(d.returnPlace==='klotzsche'){
    const returnIndex=block.findIndex(node=>node.localName==='p'&&node.textContent.includes('Mein Kind darf nach der Veranstaltung'));
    if(returnIndex>=0){
