@@ -7,13 +7,21 @@
   lernSaxPromo:'{TITEL}\n\nWann? {DATUM}, {ZEIT}\nWo? {ORT}\nTreffpunkt: {TREFFPUNKT}\nBegleitung: {BEGLEITUNG}\n\nDas erwartet dich: {PROGRAMM}\n\n{FAHRT}\n{RUECKFAHRT}\n{PLAETZE}\nAnmeldung: {ANMELDUNG} {FRIST}\n\nDie Teilnahme ist nur mit Zustimmung der Eltern bzw. Sorgeberechtigten möglich.\n{DATENSCHUTZ}\n\nDu möchtest dabei sein? Dann melde dich rechtzeitig an!'
  };
  const $=id=>document.getElementById(id),profile=()=>window.PAProfile?.get?.();
- function read(){try{return {...defaults,...JSON.parse(localStorage.getItem(KEY)||'{}'),...(profile()?.announcements||{})};}catch{return {...defaults,...(profile()?.announcements||{})};}}
+ function validTemplate(text){return ['{TITEL}','{DATUM}','{PROGRAMM}'].every(token=>String(text||'').includes(token))&&!/\{\s*\}/.test(String(text||''));}
+ function read(){
+  let value;
+  try{value={...defaults,...JSON.parse(localStorage.getItem(KEY)||'{}'),...(profile()?.announcements||{})};}
+  catch{value={...defaults,...(profile()?.announcements||{})};}
+  if(!validTemplate(value.schoolNotice))value.schoolNotice=defaults.schoolNotice;
+  if(!validTemplate(value.lernSaxPromo))value.lernSaxPromo=defaults.lernSaxPromo;
+  return value;
+ }
  function save(){const value={schoolNotice:$('schoolNoticeText').value,lernSaxPromo:$('lernSaxPromoText').value};try{localStorage.setItem(KEY,JSON.stringify(value));}catch{}const p=profile();if(p){p.announcements=value;try{window.PAProfile.save(p);}catch{}}$('noticeTextStatus').textContent='Werbetexte lokal gespeichert.';}
  const date=s=>{if(!s)return '';const [y,m,d]=s.split('-');return d+'.'+m+'.'+y;};
  function replace(text,d){
   // Alte/gespeicherte Textvorlagen können \u00fcbernommene Escape-Sequenzen statt echter Zeilenumbr\u00fcche enthalten.
   text=String(text||'').replace(/\\r\\n|\\n|\\r/g,'\n').replace(/\\t/g,' ').replace(/[\\t\\v\\f\\0-\\x08\\x0B\\x0C\\x0E-\\x1F]/g,'');
-  const transport={ticket:'Bitte bringe dein ÖPNV-Ticket bzw. Bildungsticket mit.',provided:'Das ÖPNV-Ticket wird gestellt.',refund:'Bitte bringe dein ÖPNV-Ticket bzw. Bildungsticket mit; eine Erstattung ist möglich.','ticket-id':'Bitte bringe dein ÖPNV-Ticket bzw. Bildungsticket und einen Ausweis mit.','refund-id':'Bitte bringe dein ÖPNV-Ticket bzw. Bildungsticket und einen Ausweis mit; eine Erstattung ist möglich.',custom:d.hintsCustom||''};
+  const transport={ticket:'Bitte ein gültiges ÖPNV-Ticket bzw. Bildungsticket mitbringen.',provided:'Das benötigte ÖPNV-Ticket wird bereitgestellt.',refund:'Bitte ein gültiges ÖPNV-Ticket bzw. Bildungsticket mitbringen. Die Kosten können erstattet werden.','ticket-id':'Bitte ein gültiges ÖPNV-Ticket bzw. Bildungsticket mitbringen. Bitte gültigen Personalausweis bzw. behelfsweise einen aktuellen Schülerausweis mitbringen.','refund-id':'Bitte ein gültiges ÖPNV-Ticket bzw. Bildungsticket mitbringen. Bitte gültigen Personalausweis bzw. behelfsweise einen aktuellen Schülerausweis mitbringen. Die Kosten können erstattet werden.',custom:d.hintsCustom||''};
   const mode=d.returnMode|| (d.aloneHome?'independent':d.returnPlace==='school'?'school':d.returnPlace==='klotzsche'?'klotzsche':'on_site');
   const ride=mode==='on_site'?'Die Veranstaltung endet vor Ort. Eine Rückbegleitung durch den Praxisberater bis ins Stadtgebiet Klotzsche ist nach Absprache möglich.':mode==='independent'?'Die Veranstaltung endet vor Ort. Die Schülerinnen und Schüler treten die Rückfahrt selbstständig an.':mode==='school'?'Nach der Veranstaltung erfolgt eine gemeinsame Rückfahrt zur Schule'+(d.returnTime?' (voraussichtlich '+d.returnTime+' Uhr)':'')+'.':'Nach der Veranstaltung erfolgt eine gemeinsame Rückfahrt ins Stadtgebiet Klotzsche'+(d.returnTime?' (voraussichtlich '+d.returnTime+' Uhr)':'')+'.';
   const registration=[d.signup?'online unter '+d.signup:'',(!d.signup||d.signup)?'persönlich beim Praxisberater':''].filter(Boolean).join(' oder ');
