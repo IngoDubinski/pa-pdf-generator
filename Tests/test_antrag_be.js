@@ -269,7 +269,7 @@ test('Hinweise sind optional, standardmäßig leer und werden gespeichert', () =
 test('Kopf- und Fußzeile zeigen dieselbe aktuelle Version', () => {
   assert.match(html, /Antrag BE <small>v0.1.46/);
   assert.match(html, /Antrag BE v0.1.46/);
-  assert.match(html, /antrag-be-app\.js\?v=1675/);
+  assert.match(html, /antrag-be-app\\.js\\?v=1676/);
 });
 
 test('Vier-Seiten-Layout hat alle fünf Absatzanker und das Datumfeld', () => {
@@ -376,5 +376,12 @@ test('E-Mail-Versandtext übernimmt Ticketangaben ausschließlich aus der Maske'
  assert.doesNotMatch(app,/Treffpunkt:[^;]+Bitte einen Fahrschein mitbringen/);
  assert.match(app,/Treffpunkt: '\+\(d\.meeting\|\|'Haupteingang der Schule'\)\+' um '\+\(d\.meettime\|\|'TREFFZEIT'\)\+' Uhr\.'\+nl\+/);
  assert.match(app,/consentLogistics\(d\)\.join\(nl\)/);
- assert.match(html,/antrag-be-app\.js\?v=1675/);
+ assert.match(html,/antrag-be-app\\.js\\?v=1676/);
+});
+
+
+test('Ausweis-Hinweis nennt Personalausweis und ersatzweise aktuellen Schülerausweis', () => {
+ assert.match(app,/Bitte gültigen Personalausweis bzw\. behelfsweise einen aktuellen Schülerausweis mitbringen\./);
+ assert.doesNotMatch(app,/einen Ausweis mitbringen/);
+ assert.match(html,/antrag-be-app\.js\?v=1676/);
 });
