@@ -700,8 +700,17 @@ async function consentDocx(d,people,templateBytes){
    fonts.setAttributeNS(W,'w:ascii','Arial');fonts.setAttributeNS(W,'w:hAnsi','Arial');rp.append(b,fonts);size.setAttributeNS(W,'w:val','22');rp.append(size);
    rp.append(b);t.textContent='Vorname: ____________________     Nachname: ____________________';t.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve');r.append(rp,t);nameParagraph.append(r);
    const oldName=block[firstNameIndex];
-   if(oldName.textContent.includes('{{EVENT_TITLE}}')){
-    for(const textNode of [...oldName.getElementsByTagNameNS(W,'t')])textNode.textContent=textNode.textContent.replace(/Vorname:.*$/,'').replace(/Nachname:.*$/,'');
+   const titleText=oldName.textContent.split('Vorname:')[0].trim();
+   if(titleText){
+    let titleRemaining=titleText;
+    for(const textNode of [...oldName.getElementsByTagNameNS(W,'t')]){
+     const current=textNode.textContent||'';
+     if(titleRemaining){
+      const keep=current.slice(0,titleRemaining.length);
+      textNode.textContent=keep;
+      titleRemaining=titleRemaining.slice(keep.length);
+     }else textNode.textContent='';
+    }
     block.splice(firstNameIndex+1,0,nameParagraph,makeWritingSpace());
    }else block.splice(firstNameIndex,1,nameParagraph,makeWritingSpace());
   }
