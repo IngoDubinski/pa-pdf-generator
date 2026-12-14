@@ -80,7 +80,7 @@ test('Treffpunkt wird in LernSax, E-Mail, Aushang und Einverständnisdaten verwe
   const lernSource = sourceBetween('function lernSaxText', '\n\nasync function aushangDocx');
   const emailSource = sourceBetween('function consentEmailText', '\nasync function consentPdf');
   const logisticsSource = sourceBetween('function consentLogistics', '\nfunction consentValues');
-  const logistics = new Function(logisticsSource + '; return consentLogistics;')();
+  const logistics = new Function('returnMode', logisticsSource + '; return consentLogistics;')(d => d.returnMode || 'on_site');
   const valuesSource = sourceBetween('function consentValues', '\nasync function loadConsentTemplate');
   const lern = new Function('normClass', 'returnDescription', lernSource + '; return lernSaxText;')(normClass, d => 'Rückkehrregelung');
   const email = new Function('consentShortDate', 'consentWeekday', 'consentLogistics',
@@ -269,7 +269,7 @@ test('Hinweise sind optional, standardmäßig leer und werden gespeichert', () =
 test('Kopf- und Fußzeile zeigen dieselbe aktuelle Version', () => {
   assert.match(html, /Antrag BE <small>v0.1.45/);
   assert.match(html, /Antrag BE v0.1.45/);
-  assert.match(html, /antrag-be-app\.js\?v=undefined/);
+  assert.match(html, /antrag-be-app\.js\?v=1670/);
 });
 
 test('Vier-Seiten-Layout hat alle fünf Absatzanker und das Datumfeld', () => {
