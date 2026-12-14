@@ -269,7 +269,7 @@ test('Hinweise sind optional, standardmäßig leer und werden gespeichert', () =
 test('Kopf- und Fußzeile zeigen dieselbe aktuelle Version', () => {
   assert.match(html, /Antrag BE <small>v0.1.46/);
   assert.match(html, /Antrag BE v0.1.46/);
-  assert.match(html, /antrag-be-app\.js\?v=1674/);
+  assert.match(html, /antrag-be-app\.js\?v=1675/);
 });
 
 test('Vier-Seiten-Layout hat alle fünf Absatzanker und das Datumfeld', () => {
@@ -369,4 +369,12 @@ test('Ankündigungen wandeln escaped Steuerzeichen in echte Zeilenumbrüche um',
  assert.match(notices,/replace\(\/\\\\r\\\\n\|\\\\n\|\\\\r\/g,'\\n'\)/);
  assert.match(notices,/ZEIT:d\.from&&d\.to\?d\.from\+'–'\+d\.to\+' Uhr'/);
  assert.match(html,/be-announcements\.js\?v=4/);
+});
+
+
+test('E-Mail-Versandtext übernimmt Ticketangaben ausschließlich aus der Maske', () => {
+ assert.doesNotMatch(app,/Treffpunkt:[^;]+Bitte einen Fahrschein mitbringen/);
+ assert.match(app,/Treffpunkt: '\+\(d\.meeting\|\|'Haupteingang der Schule'\)\+' um '\+\(d\.meettime\|\|'TREFFZEIT'\)\+' Uhr\.'\+nl\+/);
+ assert.match(app,/consentLogistics\(d\)\.join\(nl\)/);
+ assert.match(html,/antrag-be-app\.js\?v=1675/);
 });
