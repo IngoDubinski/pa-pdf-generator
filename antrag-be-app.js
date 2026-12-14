@@ -688,10 +688,11 @@ async function consentDocx(d,people,templateBytes){
    t.textContent=value;
   }
   // Vor- und Nachname in einer kompakten Zeile zusammenführen.
+  const makeWritingSpace=()=>{const p=doc.createElementNS(W,'w:p'),pPr=doc.createElementNS(W,'w:pPr'),spacing=doc.createElementNS(W,'w:spacing');spacing.setAttributeNS(W,'w:after','120');spacing.setAttributeNS(W,'w:line','300');spacing.setAttributeNS(W,'w:lineRule','auto');pPr.append(spacing);p.append(pPr);return p;};
   const firstNameIndex=block.findIndex(node=>node.localName==='p'&&node.textContent.includes('Vorname:'));
   const lastNameIndex=block.findIndex(node=>node.localName==='p'&&node.textContent.includes('Nachname:'));
+  if(lastNameIndex>=0&&lastNameIndex!==firstNameIndex)block.splice(lastNameIndex,1);
   if(firstNameIndex>=0){
-   const makeWritingSpace=()=>{const p=doc.createElementNS(W,'w:p'),pPr=doc.createElementNS(W,'w:pPr'),spacing=doc.createElementNS(W,'w:spacing');spacing.setAttributeNS(W,'w:after','120');spacing.setAttributeNS(W,'w:line','300');spacing.setAttributeNS(W,'w:lineRule','auto');pPr.append(spacing);p.append(pPr);return p;};
    const nameParagraph=doc.createElementNS(W,'w:p');
    const pPr=doc.createElementNS(W,'w:pPr'),spacing=doc.createElementNS(W,'w:spacing');
    spacing.setAttributeNS(W,'w:after','120');pPr.append(spacing);nameParagraph.append(pPr);
@@ -704,7 +705,6 @@ async function consentDocx(d,people,templateBytes){
     block.splice(firstNameIndex+1,0,nameParagraph,makeWritingSpace());
    }else block.splice(firstNameIndex,1,nameParagraph,makeWritingSpace());
   }
-  if(lastNameIndex>=0&&lastNameIndex!==firstNameIndex)block.splice(lastNameIndex>firstNameIndex?lastNameIndex:lastNameIndex,1);
   const classIndex=block.findIndex(node=>node.localName==='p'&&node.textContent.includes('Klasse:'));
   if(classIndex>=0)block.splice(classIndex+1,0,makeWritingSpace());
   if(d.returnPlace==='klotzsche'){
