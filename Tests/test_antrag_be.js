@@ -295,18 +295,18 @@ test('Allgemeiner Schulaushang und Lernsax-Werbung sind getrennte Ausgaben ohne 
   assert.match(profile, /obj\.announcements/);
 });
 
-test('Abgestimmte Ankündigungsregeln und optionales Firmenlogo sind vorhanden', () => { assert.match(html, /id="includeCompanyLogo"/); assert.match(html, /id="returnMode"/); assert.match(html, /id="privacyNoticeEnabled"/); assert.match(app, /Firmenlogo\//); assert.match(notices, /Du möchtest dabei sein\? Dann melde dich rechtzeitig an!/); assert.match(notices, /Zustimmung der Eltern bzw\. Sorgeberechtigten/); });
+test('Abgestimmte Ankündigungsregeln und optionales Firmenlogo sind vorhanden', () => { assert.match(html, /id="logoUpload"/); assert.match(html, /id="returnMode"/); assert.match(html, /id="privacyNoticeEnabled"/); assert.match(app, /Firmenlogo\//); assert.match(notices, /Du möchtest dabei sein\? Dann melde dich rechtzeitig an!/); assert.match(notices, /Zustimmung der Eltern bzw\. Sorgeberechtigten/); });
 
-test('Firmenlogo-Export und bedingte Ankündigungstexte sind konfigurierbar', () => { assert.match(app, /includeCompanyLogo/); assert.match(app, /Firmenlogo\//); assert.match(app, /returnMode/); assert.match(app, /privacyNoticeEnabled/); assert.match(notices, /DATENSCHUTZ:d\.privacyNoticeEnabled\?/); assert.match(notices, /PLAETZE:d\.capacity/); assert.match(notices, /Du möchtest dabei sein\? Dann melde dich rechtzeitig an!/); });
+test('Firmenlogo-Export und bedingte Ankündigungstexte sind konfigurierbar', () => { assert.match(app, /logoUpload/); assert.match(app, /Firmenlogo\//); assert.match(app, /returnMode/); assert.match(app, /privacyNoticeEnabled/); assert.match(notices, /DATENSCHUTZ:d\.privacyNoticeEnabled\?/); assert.match(notices, /PLAETZE:d\.capacity/); assert.match(notices, /Du möchtest dabei sein\? Dann melde dich rechtzeitig an!/); });
 
 
 test('Einverständniserklärung übernimmt passende Ticket- und Rückkehrhinweise', () => {
  assert.match(app,/function consentLogistics\(d\)/);
  assert.match(app,/Bitte ein gültiges ÖPNV-Ticket und einen Ausweis mitbringen/);
  assert.match(app,/gemeinsame Rückfahrt zur Schule/);
- assert.match(app,/selbstständig nach Hause/);
+ assert.match(app,/Rückfahrt selbstständig/);
  assert.match(app,/consentLogistics\(d\)\.join\(nl\)/);
- assert.match(app,/consentLogistics\(d\)\.filter\(line=>!line\.startsWith\('Die Veranstaltung endet vor Ort\.'\)/);
+ assert.match(app,/consentLogistics\(d\)\.filter\(line=>!line\.startsWith\('Die Veranstaltung endet vor Ort\.'\)&&!line\.startsWith\('Nach der Veranstaltung erfolgt eine gemeinsame Rückfahrt'/);
  assert.match(app,/Zustimmung für die Exkursion/);
  assert.match(app,/Nach der Veranstaltung erfolgt eine gemeinsame Rückfahrt ins Stadtgebiet Klotzsche/);
  assert.match(app,/FIRST_NAME:student\?\(\[first,last\]\.filter\(Boolean\)\.join\(' '\)/);
@@ -314,7 +314,7 @@ test('Einverständniserklärung übernimmt passende Ticket- und Rückkehrhinweis
 
 test('Aushang bleibt kompakt und Einverständnis-Namenszeile überlappt nicht', () => {
  assert.match(app,/const bodyRows=ordered\.length\+3/);
- assert.match(app,/drawAt\(stubTitle,left,\{size:10\.5,bold:true,underline:true\}\);y-=19/);
+ assert.match(app,/drawAt\(stubTitle,left,\{size:11,bold:true,underline:true\}\);y-=24/);
  assert.match(app,/Vorname: ____________________     Nachname: ____________________/);
  assert.match(app,/makeFieldParagraph\('Klasse: __________',360\)/);
  assert.doesNotMatch(app,/makeWritingSpace/);
