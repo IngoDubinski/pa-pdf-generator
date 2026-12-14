@@ -10,7 +10,7 @@
  function updateProfileIndicator(){
   const indicator=document.getElementById("profileActiveIndicator");if(!indicator)return;
   const active=profileIsActive();indicator.hidden=!active;
-  indicator.textContent=active?"● Profil aktiv":"";
+  indicator.textContent=active?"Mein Profil aktiv":"";
   indicator.setAttribute("aria-label",active?"Persönliches Profil ist aktiv":"");
  }
  function apply(){document.documentElement.dataset.theme=theme;const b=document.getElementById("themeToggle");if(b){b.textContent=theme==="dark"?"☀ Hell":"☾ Dunkel";b.setAttribute("aria-pressed",String(theme==="dark"));}updateProfileIndicator();}
@@ -22,5 +22,6 @@
   header.append(b);apply();
  });
  window.addEventListener("pa-profile-changed",updateProfileIndicator);
+ window.addEventListener("pa-nav-ready",updateProfileIndicator);
  window.addEventListener("storage",e=>{if(e.key==="pa-tools-personal-profile-v1")updateProfileIndicator();});
 })();
