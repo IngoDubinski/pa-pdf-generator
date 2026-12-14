@@ -82,7 +82,7 @@ test('Treffpunkt wird in LernSax, E-Mail, Aushang und Einverständnisdaten verwe
   const logisticsSource = sourceBetween('function consentLogistics', '\nfunction consentValues');
   const logistics = new Function(logisticsSource + '; return consentLogistics;')();
   const valuesSource = sourceBetween('function consentValues', '\nasync function loadConsentTemplate');
-  const lern = new Function('normClass', lernSource + '; return lernSaxText;')(normClass);
+  const lern = new Function('normClass', 'returnDescription', lernSource + '; return lernSaxText;')(normClass, d => 'Rückkehrregelung');
   const email = new Function('consentShortDate', 'consentWeekday', 'consentLogistics',
     emailSource + '; return consentEmailText;')(consentShortDate, consentWeekday, logistics);
   const values = new Function('consentDate', 'compact', 'getNameParts', 'normClass',
@@ -125,7 +125,7 @@ test('Aushang enthält Berufsfeld, Ausbildungsberufe, Treffpunkt und mindestens 
   assert.match(xml, /Berufsfeld: Gesundheit · Ausbildungsberufe: Pflegefachfrau\/-mann/);
   assert.match(xml, /Treff: 09:00 Uhr Vor-Ort/);
   assert.match(xml, /Zustimmung der Eltern liegt vor/);
-  assert.equal((xml.match(/<w:tr>/g) || []).length, 16);
+  assert.equal((xml.match(/<w:tr>/g) || []).length, 7);
   assert.ok(xml.indexOf('>Zoe</w:t>') < xml.indexOf('>Anna</w:t>'));
 
   class CapturingZip extends FakeZip {
@@ -154,7 +154,7 @@ test('Aushang enthält Berufsfeld, Ausbildungsberufe, Treffpunkt und mindestens 
 });
 
 test('Veranstaltungs-JSON v4 speichert die vollständige Veranstaltung und Teilnehmerliste', () => {
-  assert.match(app, /version:5,event:data\(\),logo:/);
+  assert.match(app, /version:6,event:data\(\),logo:/);
   assert.match(app, /roster:roster\.map/);
   assert.match(app, /selected:\[\.\.\.selected\]/);
   assert.match(app, /evReceived:\[\.\.\.evReceived\]/);
