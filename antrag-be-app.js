@@ -632,7 +632,7 @@ async function consentPdf(d,templateBytes){
 function prepareConsentLayout(doc,body){
  const W='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
  const paragraphs=[...body.childNodes].filter(n=>n.nodeType===1&&n.localName==='p');
- const blankAfter=[[21,1],[19,2],[18,1],[16,1],[14,1],[11,1],[7,1],[5,1],[3,1],[1,1],[0,1]];
+ const blankAfter=[[21,1],[19,2],[18,1],[16,1],[14,1],[11,1],[7,1],[5,1],[3,1]];
  if(paragraphs.length===28){
   for(const [index,count] of blankAfter){
    const anchor=paragraphs[index];if(!anchor)continue;
@@ -688,7 +688,7 @@ async function consentDocx(d,people,templateBytes){
  prepareConsentLayout(doc,body);
  const elements=[...body.childNodes].filter(n=>n.nodeType===1),sectPr=elements.find(n=>n.localName==='sectPr'),source=elements.filter(n=>n!==sectPr);
  if(!source.some(n=>n.localName==='p'&&n.textContent.includes('{{EVENT_TITLE}}')))throw Error('Die Einverständnisvorlage hat nicht die erwarteten Platzhalter.');
- const addConsentParagraph=text=>{const p=doc.createElementNS(W,'w:p'),r=doc.createElementNS(W,'w:r'),rp=doc.createElementNS(W,'w:rPr'),b=doc.createElementNS(W,'w:b'),t=doc.createElementNS(W,'w:t');rp.append(b);t.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve');t.textContent=text;r.append(rp,t);p.append(r);return p;};
+ const addConsentParagraph=text=>{const p=doc.createElementNS(W,'w:p'),r=doc.createElementNS(W,'w:r'),rp=doc.createElementNS(W,'w:rPr'),b=doc.createElementNS(W,'w:b'),fonts=doc.createElementNS(W,'w:rFonts'),size=doc.createElementNS(W,'w:sz'),t=doc.createElementNS(W,'w:t');for(const key of ['ascii','hAnsi','eastAsia','cs'])fonts.setAttributeNS(W,'w:'+key,'Arial');size.setAttributeNS(W,'w:val','22');rp.append(b,fonts,size);t.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve');t.textContent=text;r.append(rp,t);p.append(r);return p;};
  const list=people?.length?people:[null],newBody=doc.createElementNS(W,'w:body');
  list.forEach((student,index)=>{
   const values=consentValues(d,student),block=source.map(node=>node.cloneNode(true));
@@ -703,7 +703,7 @@ async function consentDocx(d,people,templateBytes){
    spacing.setAttributeNS(W,'w:before','80');spacing.setAttributeNS(W,'w:after',String(after));spacing.setAttributeNS(W,'w:line','300');spacing.setAttributeNS(W,'w:lineRule','auto');pPr.append(spacing);
    const jc=doc.createElementNS(W,'w:jc');jc.setAttributeNS(W,'w:val','left');pPr.append(jc);p.append(pPr);
    const r=doc.createElementNS(W,'w:r'),rp=doc.createElementNS(W,'w:rPr'),bold=doc.createElementNS(W,'w:b'),fonts=doc.createElementNS(W,'w:rFonts'),size=doc.createElementNS(W,'w:sz'),t=doc.createElementNS(W,'w:t');
-   fonts.setAttributeNS(W,'w:ascii','Arial');fonts.setAttributeNS(W,'w:hAnsi','Arial');size.setAttributeNS(W,'w:val','22');rp.append(bold,fonts,size);
+   for(const key of ['ascii','hAnsi','eastAsia','cs'])fonts.setAttributeNS(W,'w:'+key,'Arial');size.setAttributeNS(W,'w:val','22');rp.append(bold,fonts,size);
    t.textContent=label;t.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve');r.append(rp,t);p.append(r);return p;
   };
   const firstNameIndex=block.findIndex(node=>node.localName==='p'&&node.textContent.includes('Vorname:'));
@@ -760,6 +760,7 @@ async function consentDocx(d,people,templateBytes){
     if(![...pPr.childNodes].some(node=>node.nodeType===1&&node.localName==='pageBreakBefore'))pPr.append(doc.createElementNS(W,'w:pageBreakBefore'));
    }
   }
+  for(const node of block)if(node.localName==='p')for(const run of [...node.getElementsByTagNameNS(W,'r')]){let rPr=[...run.childNodes].find(child=>child.nodeType===1&&child.localName==='rPr');if(!rPr){rPr=doc.createElementNS(W,'w:rPr');run.insertBefore(rPr,run.firstChild);}let fonts=[...rPr.childNodes].find(child=>child.nodeType===1&&child.localName==='rFonts');if(!fonts){fonts=doc.createElementNS(W,'w:rFonts');rPr.insertBefore(fonts,rPr.firstChild);}for(const key of ['ascii','hAnsi','eastAsia','cs'])fonts.setAttributeNS(W,'w:'+key,'Arial');}
   block.forEach(node=>newBody.append(node));
  });
  if(sectPr)newBody.append(sectPr.cloneNode(true));
