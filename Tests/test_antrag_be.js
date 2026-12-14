@@ -269,7 +269,7 @@ test('Hinweise sind optional, standardmäßig leer und werden gespeichert', () =
 test('Kopf- und Fußzeile zeigen dieselbe aktuelle Version', () => {
   assert.match(html, /Antrag BE <small>v0.1.46/);
   assert.match(html, /Antrag BE v0.1.46/);
-  assert.match(html, /antrag-be-app\.js\?v=1673/);
+  assert.match(html, /antrag-be-app\.js\?v=1674/);
 });
 
 test('Vier-Seiten-Layout hat alle fünf Absatzanker und das Datumfeld', () => {
@@ -354,4 +354,12 @@ test('Alles-Auswahl schaltet nur die Dokumente unter Durchführung/Auswertung ge
  assert.match(app, /documentOptions=\[\.\.\.document\.querySelectorAll\('\.be-document-group \\[data-doc\\]'\)\]/);
  assert.match(app, /documentOptions\.forEach\(option=>option\.checked=selectAllDocuments\.checked\)/);
  assert.match(app, /selectAllDocuments\.indeterminate=documentOptions\.some/);
+});
+
+
+test('Serienbrief passt auf eine A4-Seite und verwendet durchgehend Arial', () => {
+ assert.match(app,/const blankAfter=\[\[21,1\],\[19,2\],\[18,1\],\[16,1\],\[14,1\],\[11,1\],\[7,1\],\[5,1\],\[3,1\]\]/);
+ assert.match(app,/for\(const key of \['ascii','hAnsi','eastAsia','cs'\]\)fonts\.setAttributeNS\(W,'w:'\+key,'Arial'\)/);
+ assert.match(app,/const addConsentParagraph=text=>\{[\s\S]*?size\.setAttributeNS\(W,'w:val','22'\)/);
+ assert.match(html,/antrag-be-app\.js\?v=1674/);
 });
