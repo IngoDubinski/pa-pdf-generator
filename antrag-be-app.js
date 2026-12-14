@@ -535,9 +535,10 @@ function consentEmailText(d,students){
  const emails=[...new Set((students||[]).flatMap(st=>st.emails||[]).map(x=>String(x).trim()).filter(Boolean))];
  const date=consentShortDate(d.date),weekday=consentWeekday(d.date),nl=String.fromCharCode(13,10);
  const body='Sehr geehrte Eltern,'+nl+nl+'Ihr Kind wurde erfolgreich für die Veranstaltung '+(d.company||'TITEL')+' am '+date+' ('+weekday+') angemeldet. Treffpunkt: '+(d.meeting||'Haupteingang der Schule')+' um '+(d.meettime||'TREFFZEIT')+' Uhr.'+nl+
- consentLogistics(d).join(nl)+nl+nl+'Ich bitte Sie um Zustimmung für die Exkursion (siehe PDF-Anhang). Ohne Unterschrift darf Ihr Kind nicht an der Betriebserkundung teilnehmen.'+nl+nl+
+ consentLogistics(d).join(nl)+nl+nl+'Ich bitte Sie um Zustimmung für die Exkursion (siehe PDF-Anhang). Falls Sie keinen Drucker haben, bekommt Ihr Kind beim Praxisberater auch Vordrucke dafür. Ohne Unterschrift darf Ihr Kind nicht an der Betriebserkundung teilnehmen.'+nl+nl+
  'Vielen Dank, Herr Hallbauer';
- return String.fromCharCode(0xFEFF)+emails.join(', ')+nl+nl+nl+body+nl;
+ const subject='Betriebserkundung '+(d.company||'Betrieb')+' am '+date+' ('+weekday+') – Bitte um Einverständniserklärung';
+ return String.fromCharCode(0xFEFF)+emails.join(', ')+nl+nl+'Betreff: '+subject+nl+nl+body+nl;
 }
 async function consentPdf(d,templateBytes){
  const template=await Z.loadAsync(templateBytes),bannerPart=template.file('word/media/image3.jpg');
