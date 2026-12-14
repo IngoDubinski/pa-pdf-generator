@@ -595,7 +595,7 @@ async function consentPdf(d,templateBytes){
  page.drawLine({start:{x:left,y},end:{x:right,y},thickness:.6,dashArray:[1,2],color:P.rgb(0,0,0)});
  y-=21;
  const stubTitle='Berufs-/Betriebserkundung '+company;
- drawAt(stubTitle,left,{size:11,bold:true,underline:true});y-=24;
+ drawAt(stubTitle,left,{size:11,bold:true,underline:true});y-=44;
  drawAt('Vorname:',left,{size:11,bold:true});
  drawAt('____________________',left+54,{size:11,bold:true});
  drawAt('Nachname:',left+260,{size:11,bold:true});
@@ -722,7 +722,7 @@ async function consentDocx(d,people,templateBytes){
     const nameLine=student
      ?'Vorname:   '+(student.firstName||getNameParts(student)[0])+'     Nachname:   '+(student.lastName||getNameParts(student)[1])
      :'Vorname:   ____________________     Nachname:   ____________________';
-    block.splice(firstNameIndex+1,0,makeFieldParagraph(nameLine,360));
+    block.splice(firstNameIndex+1,0,makeFieldParagraph(' ',0),makeFieldParagraph(nameLine,360));
    }else{
     const nameLine=student
      ?'Vorname:   '+(student.firstName||getNameParts(student)[0])+'     Nachname:   '+(student.lastName||getNameParts(student)[1])
