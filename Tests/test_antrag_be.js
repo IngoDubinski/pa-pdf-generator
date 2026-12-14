@@ -247,7 +247,7 @@ test('Transport- und Rückkehrangaben werden korrekt in die Word-Vorlage geschri
   assert.match(html, /value="Bus"/);
   assert.match(html, /value="zu Fuß"/);
   assert.match(app, /check\(62,tr==='bus'\|\|tr==='bus\+bahn'\);check\(63,tr==='bus\+bahn'\);check\(64,false\)/);
-  assert.match(app, /85:d\.returnPlace\|\|''/);
+  assert.match(app, /85:returnDescription\(d\)/);
   assert.match(app, /73:shortDate\(d\.date\)\.slice\(0,6\)/);
   assert.match(app, /80:shortDate\(d\.date\)\.slice\(0,6\)/);
 });
@@ -295,9 +295,9 @@ test('Allgemeiner Schulaushang und Lernsax-Werbung sind getrennte Ausgaben ohne 
   assert.match(profile, /obj\.announcements/);
 });
 
-test('Abgestimmte Ankündigungsregeln und optionales Firmenlogo sind vorhanden', () => { assert.match(html, /id="includeCompanyLogo"/); assert.match(html, /id="aloneHome"/); assert.match(html, /id="privacyNoticeEnabled"/); assert.match(app, /Firmenlogo\//); assert.match(notices, /Du möchtest dabei sein\? Dann melde dich rechtzeitig an!/); assert.match(notices, /Zustimmung der Eltern bzw\. Sorgeberechtigten/); });
+test('Abgestimmte Ankündigungsregeln und optionales Firmenlogo sind vorhanden', () => { assert.match(html, /id="includeCompanyLogo"/); assert.match(html, /id="returnMode"/); assert.match(html, /id="privacyNoticeEnabled"/); assert.match(app, /Firmenlogo\//); assert.match(notices, /Du möchtest dabei sein\? Dann melde dich rechtzeitig an!/); assert.match(notices, /Zustimmung der Eltern bzw\. Sorgeberechtigten/); });
 
-test('Firmenlogo-Export und bedingte Ankündigungstexte sind konfigurierbar', () => { assert.match(app, /includeCompanyLogo/); assert.match(app, /Firmenlogo\//); assert.match(app, /aloneHome/); assert.match(app, /privacyNoticeEnabled/); assert.match(notices, /DATENSCHUTZ:d\.privacyNoticeEnabled\?/); assert.match(notices, /PLAETZE:d\.capacity/); assert.match(notices, /Du möchtest dabei sein\? Dann melde dich rechtzeitig an!/); });
+test('Firmenlogo-Export und bedingte Ankündigungstexte sind konfigurierbar', () => { assert.match(app, /includeCompanyLogo/); assert.match(app, /Firmenlogo\//); assert.match(app, /returnMode/); assert.match(app, /privacyNoticeEnabled/); assert.match(notices, /DATENSCHUTZ:d\.privacyNoticeEnabled\?/); assert.match(notices, /PLAETZE:d\.capacity/); assert.match(notices, /Du möchtest dabei sein\? Dann melde dich rechtzeitig an!/); });
 
 
 test('Einverständniserklärung übernimmt passende Ticket- und Rückkehrhinweise', () => {
@@ -318,4 +318,20 @@ test('Aushang bleibt kompakt und Einverständnis-Namenszeile überlappt nicht', 
  assert.match(app,/Vorname: ____________________     Nachname: ____________________/);
  assert.match(app,/makeFieldParagraph\('Klasse: __________',360\)/);
  assert.doesNotMatch(app,/makeWritingSpace/);
+});
+
+test('Vier Rückkehrmodi steuern Einverständniserklärung und Folgeunterlagen einheitlich', () => {
+ assert.match(html,/id="returnMode"/);
+ assert.match(html,/value="on_site" selected/);
+ assert.match(html,/value="independent"/);
+ assert.match(html,/value="klotzsche"/);
+ assert.match(html,/value="school"/);
+ assert.doesNotMatch(html,/id="aloneHome"|id="returnPlace"/);
+ assert.match(app,/function consentLogistics\(d\)/);
+ assert.match(app,/optionale Rückbegleitung durch den Praxisberater bis ins Stadtgebiet Klotzsche/);
+ assert.match(app,/selbstständige Rückfahrt der Schülerinnen und Schüler/);
+ assert.match(app,/if\(mode==='on_site'\)/);
+ assert.match(app,/if\(mode==='on_site'\)[\s\S]*?yesNoIndex/);
+ assert.match(app,/returnDescription\(d\)/);
+ assert.match(notices,/const mode=d\.returnMode/);
 });
