@@ -17,7 +17,7 @@
  apply();
  document.addEventListener("DOMContentLoaded",()=>{
   const header=document.querySelector("header .wrap");if(!header)return;
-  const indicator=document.createElement("span");indicator.id="profileActiveIndicator";indicator.className="profile-active-indicator";indicator.hidden=true;
+  const indicator=document.createElement("span");indicator.id="profileActiveIndicator";indicator.className="profile-active-indicator";indicator.style.cssText="color:#16803c;font-weight:700;font-size:.9rem;white-space:nowrap;margin-left:auto;margin-right:10px";indicator.hidden=true;
   const b=document.createElement("button");b.type="button";b.id="themeToggle";b.className="theme-toggle";b.title="Farbschema wechseln";
   b.addEventListener("click",()=>{theme=theme==="dark"?"light":"dark";try{localStorage.setItem(key,theme);}catch(e){}apply();});
   header.append(indicator,b);apply();
