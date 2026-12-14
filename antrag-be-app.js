@@ -6,6 +6,7 @@ const SCHOOL_TEMPLATE_KEY='pa-be-school-template-v1';
 const FIELDS=['noticeType','company','date','address','from','to','meeting','meettime','returnMode','returnTime','deadline','evdeadline','field','jobs','capacity','transport','leader','companions','signup','hints','program','remarks','eventType','pedagogical','leaderFullName','leaderRole','leaderAddress','hintsCustom','privacyNoticeText'];
 const returnMode=d=>['on_site','independent','klotzsche','school'].includes(d?.returnMode)?d.returnMode:d?.aloneHome?'independent':d?.returnPlace==='klotzsche'?'klotzsche':d?.returnPlace==='school'?'school':'on_site';
 const returnDescription=d=>({on_site:'Veranstaltung endet vor Ort; optionale Rückbegleitung durch den Praxisberater bis ins Stadtgebiet Klotzsche (Einverständnis der Eltern erforderlich)',independent:'Veranstaltung endet vor Ort; selbstständige Rückfahrt der Schülerinnen und Schüler',klotzsche:'Gemeinsame Rückfahrt ins Stadtgebiet Klotzsche',school:'Gemeinsame Rückfahrt zur Schule'})[returnMode(d)];
+const returnStatement=d=>{const mode=returnMode(d),time=d.returnTime?' (voraussichtlich '+d.returnTime+' Uhr)':'';return mode==='on_site'?'Die Veranstaltung endet vor Ort. Eine Rückbegleitung durch den Praxisberater bis ins Stadtgebiet Klotzsche ist nach Absprache möglich.':mode==='independent'?'Die Veranstaltung endet vor Ort. Die Schülerinnen und Schüler treten die Rückfahrt selbstständig an.':mode==='klotzsche'?'Nach der Veranstaltung erfolgt eine gemeinsame Rückfahrt ins Stadtgebiet Klotzsche'+time+'.':'Nach der Veranstaltung erfolgt eine gemeinsame Rückfahrt zur Schule'+time+'.';};
 const val=id=>$(id).value.trim(), data=()=>{const out=Object.fromEntries(FIELDS.map(x=>[x,val(x)]));if(out.meeting==='__custom__')out.meeting=val('meetingCustom');out.privacyNoticeEnabled=$('privacyNoticeEnabled')?.checked||false;return out;};
 function syncMeetingCustom(){const custom=$('meeting').value==='__custom__';$('meetingCustom').hidden=!custom;}
 $('meeting').addEventListener('change',syncMeetingCustom);
@@ -498,10 +499,7 @@ function consentDate(value){
   if(d.hints&&d.hints!=='custom'&&transport[d.hints])lines.push(transport[d.hints]);
   if(d.hints==='custom'&&d.hintsCustom)lines.push(d.hintsCustom.trim());
   const mode=returnMode(d);
-  if(mode==='on_site')lines.push('Die Veranstaltung endet vor Ort. Eine Rückbegleitung durch den Praxisberater bis ins Stadtgebiet Klotzsche ist möglich.');
-  else if(mode==='independent')lines.push('Die Veranstaltung endet vor Ort. Die Schülerinnen und Schüler treten die Rückfahrt selbstständig an.');
-  else if(mode==='school')lines.push('Nach der Veranstaltung erfolgt eine gemeinsame Rückfahrt zur Schule'+(d.returnTime?' (voraussichtlich '+d.returnTime+' Uhr)':'')+'.');
-  else if(mode==='klotzsche')lines.push('Nach der Veranstaltung erfolgt eine gemeinsame Rückfahrt ins Stadtgebiet Klotzsche'+(d.returnTime?' (voraussichtlich '+d.returnTime+' Uhr)':'')+'.');
+  lines.push(returnStatement(d));
   return lines.filter(Boolean);
  }
 function consentValues(d,student){
@@ -611,9 +609,9 @@ async function consentPdf(d,templateBytes){
   drawAt('Nein',noX,y,{bold:true});page.drawRectangle({x:noX+31,y:y-1,width:box,height:box,borderColor:P.rgb(0,0,0),borderWidth:.8});y-=22;
  }else{
   const statements={
-   independent:'Die Veranstaltung endet vor Ort. Die Schülerinnen und Schüler treten die Rückfahrt selbstständig an.',
-   klotzsche:'Nach der Veranstaltung erfolgt eine gemeinsame Rückfahrt ins Stadtgebiet Klotzsche'+(d.returnTime?' (voraussichtlich '+d.returnTime+' Uhr)':'')+'.',
-   school:'Nach der Veranstaltung erfolgt eine gemeinsame Rückfahrt zur Schule'+(d.returnTime?' (voraussichtlich '+d.returnTime+' Uhr)':'')+'.'
+   independent:returnStatement(d),
+   klotzsche:returnStatement(d),
+   school:returnStatement(d)
   };
   drawRich([{text:statements[mode],bold:true}],{after:12});
  }
@@ -729,9 +727,9 @@ async function consentDocx(d,people,templateBytes){
    const returnIndex=block.findIndex(node=>node.localName==='p'&&node.textContent.includes('Mein Kind darf nach der Veranstaltung'));
    const statements={
     on_site:'Mein Kind darf nach der Veranstaltung alleine den Rückweg antreten. Wenn nicht, erfolgt die Rückbegleitung durch den Praxisberater bis ins Stadtgebiet Klotzsche.',
-    independent:'Die Veranstaltung endet vor Ort. Die Schülerinnen und Schüler treten die Rückfahrt selbstständig an.',
-    klotzsche:'Nach der Veranstaltung erfolgt eine gemeinsame Rückfahrt ins Stadtgebiet Klotzsche'+(d.returnTime?' (voraussichtlich '+d.returnTime+' Uhr)':'')+'.',
-    school:'Nach der Veranstaltung erfolgt eine gemeinsame Rückfahrt zur Schule'+(d.returnTime?' (voraussichtlich '+d.returnTime+' Uhr)':'')+'.'
+    independent:returnStatement(d),
+    klotzsche:returnStatement(d),
+    school:returnStatement(d)
    };
    if(returnIndex>=0)block[returnIndex]=addConsentParagraph(statements[mode]);
    const yesNoIndex=block.findIndex((node,i)=>i>returnIndex&&node.localName==='p'&&/Ja/.test(node.textContent)&&/Nein/.test(node.textContent));
