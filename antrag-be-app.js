@@ -3,8 +3,9 @@
 const $=id=>document.getElementById(id), Z=window.JSZip, P=window.PDFLib;
 let roster=[],selected=new Set(),evReceived=new Set(),pendingSaved=null,printUrl='',busy=false,logoDataUrl='',logoFileName='';
 const SCHOOL_TEMPLATE_KEY='pa-be-school-template-v1';
-const FIELDS=['noticeType','company','date','address','from','to','meeting','meettime','returnPlace','returnTime','deadline','evdeadline','field','jobs','capacity','transport','leader','companions','signup','hints','program','remarks','eventType','pedagogical','leaderFullName','leaderRole','leaderAddress','hintsCustom','privacyNoticeText'];
-const val=id=>$(id).value.trim(), data=()=>{const out=Object.fromEntries(FIELDS.map(x=>[x,val(x)]));if(out.meeting==='__custom__')out.meeting=val('meetingCustom');out.aloneHome=$('aloneHome')?.checked||false;out.privacyNoticeEnabled=$('privacyNoticeEnabled')?.checked||false;return out;};
+const FIELDS=['noticeType','company','date','address','from','to','meeting','meettime','returnMode','returnTime','deadline','evdeadline','field','jobs','capacity','transport','leader','companions','signup','hints','program','remarks','eventType','pedagogical','leaderFullName','leaderRole','leaderAddress','hintsCustom','privacyNoticeText'];
+const returnMode=d=>['on_site','independent','klotzsche','school'].includes(d?.returnMode)?d.returnMode:d?.aloneHome?'independent':d?.returnPlace==='klotzsche'?'klotzsche':d?.returnPlace==='school'?'school':'on_site';
+const val=id=>$(id).value.trim(), data=()=>{const out=Object.fromEntries(FIELDS.map(x=>[x,val(x)]));if(out.meeting==='__custom__')out.meeting=val('meetingCustom');out.privacyNoticeEnabled=$('privacyNoticeEnabled')?.checked||false;return out;};
 function syncMeetingCustom(){const custom=$('meeting').value==='__custom__';$('meetingCustom').hidden=!custom;}
 $('meeting').addEventListener('change',syncMeetingCustom);
 const esc=x=>String(x??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
@@ -159,9 +160,9 @@ $('logoUpload').addEventListener('change',async()=>{
 });
 
 function download(content,name,type='application/octet-stream'){const u=URL.createObjectURL(new Blob([content],{type}));const a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);}
-$('saveProject').onclick=()=>{const payload={version:5,event:data(),logo:logoDataUrl?{name:logoFileName,data:logoDataUrl}:null,roster:roster.map(st=>({cls:normClass(st.cls),name:st.name,firstName:st.firstName||'',lastName:st.lastName||'',emails:[...(st.emails||[])],origin:st.origin||''})),selected:[...selected].map(i=>studentKey(roster[i])).filter(Boolean),evReceived:[...evReceived].map(i=>studentKey(roster[i])).filter(Boolean)};download(JSON.stringify(payload,null,2),clean(val('company')||'BE')+' Veranstaltung.json','application/json');$('status').textContent='Veranstaltung mit vollständiger Teilnehmerliste, Klassen, E-Mail-Adressen, Auswahl und EV-Rücklauf gespeichert.';};
-$('loadProject').onchange=async()=>{const f=$('loadProject').files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(![1,2,3,4,5].includes(j.version)||!j.event||typeof j.event!=='object')throw Error('Unbekanntes Veranstaltungsformat');for(const id of FIELDS)if(typeof j.event[id]==='string'){const el=$(id),saved=j.event[id];if((id==='hints'||id==='meeting')&&el.tagName==='SELECT'&&saved&&![...el.options].some(o=>o.value===saved))el.add(new Option((id==='meeting'?'Bisheriger eigener Treffpunkt: ':'Bisherige Freitextangabe: ')+saved,saved));el.value=saved;if(id==='meeting')syncMeetingCustom();}
- $('aloneHome').checked=!!j.event.aloneHome;$('privacyNoticeEnabled').checked=!!j.event.privacyNoticeEnabled;if(j.version>=4&&j.logo&&typeof j.logo.data==='string'&&j.logo.data.startsWith('data:image/png;base64,')){logoDataUrl=j.logo.data;logoFileName=String(j.logo.name||'Firmenlogo');}else{logoDataUrl='';logoFileName='';}
+$('saveProject').onclick=()=>{const payload={version:6,event:data(),logo:logoDataUrl?{name:logoFileName,data:logoDataUrl}:null,roster:roster.map(st=>({cls:normClass(st.cls),name:st.name,firstName:st.firstName||'',lastName:st.lastName||'',emails:[...(st.emails||[])],origin:st.origin||''})),selected:[...selected].map(i=>studentKey(roster[i])).filter(Boolean),evReceived:[...evReceived].map(i=>studentKey(roster[i])).filter(Boolean)};download(JSON.stringify(payload,null,2),clean(val('company')||'BE')+' Veranstaltung.json','application/json');$('status').textContent='Veranstaltung mit vollständiger Teilnehmerliste, Klassen, E-Mail-Adressen, Auswahl und EV-Rücklauf gespeichert.';};
+$('loadProject').onchange=async()=>{const f=$('loadProject').files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(![1,2,3,4,5].includes(j.version)||!j.event||typeof j.event!=='object')throw Error('Unbekanntes Veranstaltungsformat');for(const id of FIELDS)if(typeof j.event[id]==='string'){const el=$(id),saved=j.event[id];if((id==='hints'||id==='meeting'||id==='returnMode')&&el.tagName==='SELECT'&&saved&&![...el.options].some(o=>o.value===saved))el.add(new Option((id==='meeting'?'Bisheriger eigener Treffpunkt: ':'Bisherige Freitextangabe: ')+saved,saved));el.value=saved;if(id==='meeting')syncMeetingCustom();}
+ if(!j.event.returnMode)$('returnMode').value=j.event.aloneHome?'independent':j.event.returnPlace==='klotzsche'?'klotzsche':j.event.returnPlace==='school'?'school':'on_site';$('privacyNoticeEnabled').checked=!!j.event.privacyNoticeEnabled;if(j.version>=4&&j.logo&&typeof j.logo.data==='string'&&j.logo.data.startsWith('data:image/png;base64,')){logoDataUrl=j.logo.data;logoFileName=String(j.logo.name||'Firmenlogo');}else{logoDataUrl='';logoFileName='';}
  $('logoStatus').textContent=logoDataUrl?'Firmenlogo aus Veranstaltungs-JSON geladen: '+logoFileName:'Kein Firmenlogo hinterlegt.';
  if(j.version===3||j.version===4||j.version===5){if(!Array.isArray(j.roster))throw Error('Die gespeicherte Teilnehmerliste fehlt.');const unique=new Map();j.roster.map(cleanStudent).filter(Boolean).forEach(st=>{const key=studentKey(st),old=unique.get(key);unique.set(key,old?{...old,emails:[...new Set([...(old.emails||[]),...(st.emails||[])])]}:st);});roster=[...unique.values()].sort(compareStudents);const selectedKeys=new Set(Array.isArray(j.selected)?j.selected:roster.map(studentKey)),receivedKeys=new Set(Array.isArray(j.evReceived)?j.evReceived:[]);selected.clear();evReceived.clear();roster.forEach((st,index)=>{const key=studentKey(st);if(selectedKeys.has(key))selected.add(index);if(receivedKeys.has(key))evReceived.add(index);});pendingSaved=null;const classes=refreshClassFilter();$('search').value='';render();$('excelStatus').textContent='JSON-Teilnehmerliste: '+roster.length+' Schüler aus '+classes.length+' Klassen geladen.';$('status').textContent='Veranstaltung einschließlich vollständiger Teilnehmerliste und E-Mail-Adressen geladen. Ein erneuter Excel-Import ist nicht nötig.';
  }else{pendingSaved=j.version===2?{selected:Array.isArray(j.selected)?j.selected:[],evReceived:Array.isArray(j.evReceived)?j.evReceived:[],emails:Array.isArray(j.emails)?j.emails:[]}:null;if(roster.length)applySaved();else $('status').textContent='Veranstaltungsdaten geladen. Für dieses ältere JSON-Format bitte die passende Excel-Schülerliste einlesen, damit Teilnehmer und EV-Häkchen zugeordnet werden.';}
@@ -245,7 +246,7 @@ async function schoolDoc(d,students){
   39:'',
   44:'',47:'',48:'',49:'',52:'',
   73:shortDate(d.date).slice(0,6),75:d.meettime||d.from,78:d.meeting||'Schuleingang',
-  80:shortDate(d.date).slice(0,6),82:d.returnTime||d.to,85:d.returnPlace||'',
+  80:shortDate(d.date).slice(0,6),82:d.returnTime||d.to,85:returnMode(d),
   92:d.pedagogical||'Kennenlernen von Berufsfeldern und Ausbildungsberufen durch eine Betriebserkundung',
   103:'',
   117:d.leaderFullName||d.leader||'',122:d.leaderRole||'Praxisberater',128:d.leaderAddress||'',
@@ -495,9 +496,11 @@ function consentDate(value){
   const transport={ticket:'Bitte ein gültiges ÖPNV-Ticket mitbringen.',provided:'Das benötigte ÖPNV-Ticket wird gestellt.',refund:'Bitte ein gültiges ÖPNV-Ticket mitbringen; die Erstattung ist möglich.', 'ticket-id':'Bitte ein gültiges ÖPNV-Ticket und einen Ausweis mitbringen.', 'refund-id':'Bitte ein gültiges ÖPNV-Ticket und einen Ausweis mitbringen; die Erstattung ist möglich.'};
   if(d.hints&&d.hints!=='custom'&&transport[d.hints])lines.push(transport[d.hints]);
   if(d.hints==='custom'&&d.hintsCustom)lines.push(d.hintsCustom.trim());
-  if(d.aloneHome)lines.push('Nach der Veranstaltung gehen die Schüler selbstständig nach Hause.');
-  else if(d.returnPlace==='school')lines.push('Nach der Veranstaltung erfolgt eine gemeinsame Rückfahrt zur Schule'+(d.returnTime?' (voraussichtlich '+d.returnTime+' Uhr)':'')+'.');
-  else if(d.returnPlace==='klotzsche')lines.push('Nach der Veranstaltung erfolgt eine gemeinsame Rückfahrt ins Stadtgebiet Klotzsche'+(d.returnTime?' (voraussichtlich '+d.returnTime+' Uhr)':'')+'.');
+  const mode=returnMode(d);
+  if(mode==='on_site')lines.push('Die Veranstaltung endet vor Ort. Eine Rückbegleitung durch den Praxisberater bis ins Stadtgebiet Klotzsche ist möglich.');
+  else if(mode==='independent')lines.push('Die Veranstaltung endet vor Ort. Die Schülerinnen und Schüler treten die Rückfahrt selbstständig an.');
+  else if(mode==='school')lines.push('Nach der Veranstaltung erfolgt eine gemeinsame Rückfahrt zur Schule'+(d.returnTime?' (voraussichtlich '+d.returnTime+' Uhr)':'')+'.');
+  else if(mode==='klotzsche')lines.push('Nach der Veranstaltung erfolgt eine gemeinsame Rückfahrt ins Stadtgebiet Klotzsche'+(d.returnTime?' (voraussichtlich '+d.returnTime+' Uhr)':'')+'.');
   return lines.filter(Boolean);
  }
 function consentValues(d,student){
@@ -599,13 +602,19 @@ async function consentPdf(d,templateBytes){
  drawAt('Klasse: __________',left,{size:11,bold:true});y-=32;
  drawRich([{text:'Werte Eltern,'}],{after:5});
  drawRich([{text:'bitte bestätigen Sie mit Ihrer Unterschrift die '},{text:'Teilnahme Ihrer Tochter/Ihres Sohnes an der Berufs-/Betriebserkundung '+company+' am '+date+'. Ohne die Bestätigung darf Ihr Kind nicht an der Erkundung teilnehmen.',bold:true}],{after:10});
- if(d.returnPlace==='klotzsche'){
-  drawRich([{text:'Nach der Veranstaltung erfolgt eine gemeinsame Rückfahrt ins Stadtgebiet Klotzsche (voraussichtlich '+(d.returnTime||'16:45')+' Uhr) oder bei Erlaubnis Entlassung vor Ort.',bold:true}],{after:12});
- }else{
-  drawRich([{text:'Mein Kind darf nach der Veranstaltung alleine den Rückweg antreten, ansonsten erfolgt die Begleitung durch den Praxisberater bis zur Schule bzw. nächstgelegene Haltestelle in Schulnähe.',bold:true}],{after:2});
+ const mode=returnMode(d);
+ if(mode==='on_site'){
+  drawRich([{text:'Mein Kind darf nach der Veranstaltung alleine den Rückweg antreten. Wenn nicht, erfolgt die Rückbegleitung durch den Praxisberater bis ins Stadtgebiet Klotzsche.',bold:true}],{after:2});
   const yesX=220,noX=365,box=9;
   drawAt('Ja',yesX,y,{bold:true});page.drawRectangle({x:yesX+17,y:y-1,width:box,height:box,borderColor:P.rgb(0,0,0),borderWidth:.8});
   drawAt('Nein',noX,y,{bold:true});page.drawRectangle({x:noX+31,y:y-1,width:box,height:box,borderColor:P.rgb(0,0,0),borderWidth:.8});y-=22;
+ }else{
+  const statements={
+   independent:'Die Veranstaltung endet vor Ort. Die Schülerinnen und Schüler treten die Rückfahrt selbstständig an.',
+   klotzsche:'Nach der Veranstaltung erfolgt eine gemeinsame Rückfahrt ins Stadtgebiet Klotzsche'+(d.returnTime?' (voraussichtlich '+d.returnTime+' Uhr)':'')+'.',
+   school:'Nach der Veranstaltung erfolgt eine gemeinsame Rückfahrt zur Schule'+(d.returnTime?' (voraussichtlich '+d.returnTime+' Uhr)':'')+'.'
+  };
+  drawRich([{text:statements[mode],bold:true}],{after:12});
  }
  drawRich([{text:'Diese Bestätigung bitte bis '+consentDate(d.evdeadline||d.deadline)+' beim Praxisberater abgeben!',bold:true}],{after:23});
  drawRich([{text:'Unterschrift Sorgeberechtigte(r): ........................................................'}],{size:10.5,after:18});
@@ -714,18 +723,25 @@ async function consentDocx(d,people,templateBytes){
   }
   const classIndex=block.findIndex(node=>node.localName==='p'&&node.textContent.includes('Klasse:'));
   if(classIndex>=0)block.splice(classIndex,1,makeFieldParagraph('Klasse: __________',360));
-  if(d.returnPlace==='klotzsche'){
+  {
+   const mode=returnMode(d);
    const returnIndex=block.findIndex(node=>node.localName==='p'&&node.textContent.includes('Mein Kind darf nach der Veranstaltung'));
-   if(returnIndex>=0){
-    block[returnIndex]=addConsentParagraph('Nach der Veranstaltung erfolgt eine gemeinsame Rückfahrt ins Stadtgebiet Klotzsche (voraussichtlich '+(d.returnTime||'16:45')+' Uhr) oder bei Erlaubnis Entlassung vor Ort.');
-    const yesNoIndex=block.findIndex((node,i)=>i>returnIndex&&node.localName==='p'&&/Ja/.test(node.textContent)&&/Nein/.test(node.textContent));
-    if(yesNoIndex>=0)block.splice(yesNoIndex,1);
-   }
+   const statements={
+    on_site:'Mein Kind darf nach der Veranstaltung alleine den Rückweg antreten. Wenn nicht, erfolgt die Rückbegleitung durch den Praxisberater bis ins Stadtgebiet Klotzsche.',
+    independent:'Die Veranstaltung endet vor Ort. Die Schülerinnen und Schüler treten die Rückfahrt selbstständig an.',
+    klotzsche:'Nach der Veranstaltung erfolgt eine gemeinsame Rückfahrt ins Stadtgebiet Klotzsche'+(d.returnTime?' (voraussichtlich '+d.returnTime+' Uhr)':'')+'.',
+    school:'Nach der Veranstaltung erfolgt eine gemeinsame Rückfahrt zur Schule'+(d.returnTime?' (voraussichtlich '+d.returnTime+' Uhr)':'')+'.'
+   };
+   if(returnIndex>=0)block[returnIndex]=addConsentParagraph(statements[mode]);
+   const yesNoIndex=block.findIndex((node,i)=>i>returnIndex&&node.localName==='p'&&/Ja/.test(node.textContent)&&/Nein/.test(node.textContent));
+   if(mode==='on_site'){
+    if(yesNoIndex<0&&returnIndex>=0)block.splice(returnIndex+1,0,addConsentParagraph('Ja  ☐     Nein  ☐'));
+   }else if(yesNoIndex>=0)block.splice(yesNoIndex,1);
   }
   const meetingIndex=block.findIndex(node=>node.localName==='p'&&node.textContent.includes(values.MEETING_PLACE));
   const ticketIndex=block.findIndex(node=>node.localName==='p'&&/Fahrausweis|Fahrschein/.test(node.textContent));
   if(ticketIndex>=0)block.splice(ticketIndex,1);
-  if(meetingIndex>=0){const dynamic=consentLogistics(d).filter(line=>d.returnPlace!=='klotzsche'||!line.includes('gemeinsame Rückfahrt ins Stadtgebiet Klotzsche')).map(addConsentParagraph);block.splice(meetingIndex+1,0,...dynamic);}
+  if(meetingIndex>=0){const dynamic=consentLogistics(d).map(addConsentParagraph);block.splice(meetingIndex+1,0,...dynamic);}
 
   if(index){
    const firstParagraph=block.find(node=>node.localName==='p');
