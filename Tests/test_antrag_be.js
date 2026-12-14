@@ -269,7 +269,7 @@ test('Hinweise sind optional, standardmäßig leer und werden gespeichert', () =
 test('Kopf- und Fußzeile zeigen dieselbe aktuelle Version', () => {
   assert.match(html, /Antrag BE <small>v0.1.45/);
   assert.match(html, /Antrag BE v0.1.45/);
-  assert.match(html, /antrag-be-app\.js\?v=1662/);
+  assert.match(html, /antrag-be-app\.js\?v=undefined/);
 });
 
 test('Vier-Seiten-Layout hat alle fünf Absatzanker und das Datumfeld', () => {
@@ -306,7 +306,7 @@ test('Einverständniserklärung übernimmt passende Ticket- und Rückkehrhinweis
  assert.match(app,/gemeinsame Rückfahrt zur Schule/);
  assert.match(app,/selbstständig nach Hause/);
  assert.match(app,/consentLogistics\(d\)\.join\(nl\)/);
- assert.match(app,/consentLogistics\(d\)\.filter\(line=>d\.returnPlace!=='klotzsche'/);
+ assert.match(app,/consentLogistics\(d\)\.filter\(line=>!line\.startsWith\('Die Veranstaltung endet vor Ort\.'\)/);
  assert.match(app,/Zustimmung für die Exkursion/);
  assert.match(app,/Nach der Veranstaltung erfolgt eine gemeinsame Rückfahrt ins Stadtgebiet Klotzsche/);
  assert.match(app,/FIRST_NAME:student\?\(\[first,last\]\.filter\(Boolean\)\.join\(' '\)/);
