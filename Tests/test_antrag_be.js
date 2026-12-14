@@ -269,7 +269,7 @@ test('Hinweise sind optional, standardmäßig leer und werden gespeichert', () =
 test('Kopf- und Fußzeile zeigen dieselbe aktuelle Version', () => {
   assert.match(html, /Antrag BE <small>v0.1.46/);
   assert.match(html, /Antrag BE v0.1.46/);
-  assert.match(html, /antrag-be-app\.js\?v=1672/);
+  assert.match(html, /antrag-be-app\.js\?v=1673/);
 });
 
 test('Vier-Seiten-Layout hat alle fünf Absatzanker und das Datumfeld', () => {
@@ -343,4 +343,15 @@ test('Serienbrief übernimmt Schülername und Klasse; Blanko-Felder haben zusät
  assert.match(app,/Vorname:   ____________________     Nachname:   ____________________/);
  assert.match(app,/drawAt\('Vorname:',left/);
  assert.match(app,/drawAt\('____________________',left\+54/);
+});
+
+
+test('Alles-Auswahl schaltet nur die Dokumente unter Durchführung/Auswertung gemeinsam', () => {
+ assert.match(html, /id="selectAllDocuments"> Alles auswählen/);
+ assert.match(html, /<input type="checkbox" data-doc="antrag" checked>/);
+ assert.match(html, /<input type="checkbox" data-doc="feedback" checked>/);
+ assert.match(html, /<input type="checkbox" data-doc="consent" checked>/);
+ assert.match(app, /documentOptions=\[\.\.\.document\.querySelectorAll\('\.be-document-group \\[data-doc\\]'\)\]/);
+ assert.match(app, /documentOptions\.forEach\(option=>option\.checked=selectAllDocuments\.checked\)/);
+ assert.match(app, /selectAllDocuments\.indeterminate=documentOptions\.some/);
 });
