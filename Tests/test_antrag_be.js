@@ -383,5 +383,19 @@ test('E-Mail-Versandtext übernimmt Ticketangaben ausschließlich aus der Maske'
 test('Ausweis-Hinweis nennt Personalausweis und ersatzweise aktuellen Schülerausweis', () => {
  assert.match(app,/Bitte gültigen Personalausweis bzw\. behelfsweise einen aktuellen Schülerausweis mitbringen\./);
  assert.doesNotMatch(app,/einen Ausweis mitbringen/);
- assert.match(html,/antrag-be-app\.js\?v=1676/);
+ assert.match(html,/antrag-be-app\\.js\\?v=1677/);
+});
+
+
+test('Einverständnisformular bietet Schreibabstand zwischen Überschrift und Namensfeldern', () => {
+ assert.match(app,/drawAt\(stubTitle,left,\{size:11,bold:true,underline:true\}\);y-=44/);
+ assert.match(app,/block\.splice\(firstNameIndex\+1,0,makeFieldParagraph\(' ',0\),makeFieldParagraph\(nameLine,360\)\)/);
+});
+
+test('Beschädigte Schulaushang- und Lernsax-Vorlagen werden auf Standardtexte zurückgesetzt', () => {
+ assert.match(ann,/function validTemplate\(text\)/);
+ assert.match(ann,/\['\{TITEL\}','\{DATUM\}','\{PROGRAMM\}'\]\.every/);
+ assert.match(ann,/if\(!validTemplate\(value\.schoolNotice\)\)value\.schoolNotice=defaults\.schoolNotice/);
+ assert.match(ann,/if\(!validTemplate\(value\.lernSaxPromo\)\)value\.lernSaxPromo=defaults\.lernSaxPromo/);
+ assert.match(html,/antrag-be-app\.js\?v=1677/);
 });
