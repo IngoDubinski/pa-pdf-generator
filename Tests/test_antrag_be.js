@@ -417,3 +417,16 @@ test('E-Mail-Versandtext enthält Betreff und Hinweis auf Papier-Vordrucke', () 
  assert.match(app,/emails\.join\(', '\)\+nl\+nl\+'Betreff: '\+subject/);
  assert.match(html,/antrag-be-app\.js\?v=1679/);
 });
+
+
+test('Lernsax-Ankündigung wird mit festem Aufbau vollständig aus der Maske generiert', () => {
+ assert.match(ann,/Betreff: '\+subject/);
+ assert.match(ann,/Betriebserkundung: '\+company/);
+ assert.match(ann,/Datum: '\+date\(d\.date\)/);
+ assert.match(ann,/Kapazität: '\+d\.capacity\+' Plätze/);
+ assert.match(ann,/Anmeldefrist: '\+date\(d\.deadline\)/);
+ assert.match(ann,/Teilnahme nur mit Zustimmung der Sorgeberechtigten\/Eltern möglich\./);
+ assert.match(ann,/Mit freundlichen Grüßen/);
+ assert.doesNotMatch(html,/lernSaxPromoText/);
+ assert.match(html,/antrag-be-app\.js\?v=1680/);
+});
