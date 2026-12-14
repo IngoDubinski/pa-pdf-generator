@@ -316,4 +316,6 @@ test('Aushang bleibt kompakt und Einverständnis-Namenszeile überlappt nicht', 
  assert.match(app,/const bodyRows=ordered\.length\+3/);
  assert.match(app,/drawAt\(stubTitle,left,\{size:10\.5,bold:true,underline:true\}\);y-=19/);
  assert.match(app,/Vorname: ____________________     Nachname: ____________________/);
+ assert.match(app,/makeFieldParagraph\('Klasse: __________',360\)/);
+ assert.doesNotMatch(app,/makeWritingSpace/);
 });
