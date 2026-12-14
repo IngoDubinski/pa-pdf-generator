@@ -534,7 +534,7 @@ function consentWeekday(value){
 function consentEmailText(d,students){
  const emails=[...new Set((students||[]).flatMap(st=>st.emails||[]).map(x=>String(x).trim()).filter(Boolean))];
  const date=consentShortDate(d.date),weekday=consentWeekday(d.date),nl=String.fromCharCode(13,10);
- const body='Sehr geehrte Eltern, Ihr Kind wurde erfolgreich für die Veranstaltung '+(d.company||'TITEL')+' am '+date+' ('+weekday+') angemeldet. Treffpunkt: '+(d.meeting||'Haupteingang der Schule')+' um '+(d.meettime||'TREFFZEIT')+' Uhr. Bitte einen Fahrschein mitbringen.'+nl+
+ const body='Sehr geehrte Eltern,'+nl+nl+'Ihr Kind wurde erfolgreich für die Veranstaltung '+(d.company||'TITEL')+' am '+date+' ('+weekday+') angemeldet. Treffpunkt: '+(d.meeting||'Haupteingang der Schule')+' um '+(d.meettime||'TREFFZEIT')+' Uhr.'+nl+
  consentLogistics(d).join(nl)+nl+nl+'Ich bitte Sie um Zustimmung für die Exkursion (siehe PDF-Anhang). Ohne Unterschrift darf Ihr Kind nicht an der Betriebserkundung teilnehmen.'+nl+nl+
  'Vielen Dank, Herr Hallbauer';
  return String.fromCharCode(0xFEFF)+emails.join(', ')+nl+nl+nl+body+nl;
