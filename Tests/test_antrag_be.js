@@ -363,3 +363,10 @@ test('Serienbrief passt auf eine A4-Seite und verwendet durchgehend Arial', () =
  assert.match(app,/const addConsentParagraph=text=>\{[\s\S]*?size\.setAttributeNS\(W,'w:val','22'\)/);
  assert.match(html,/antrag-be-app\.js\?v=1674/);
 });
+
+
+test('Ankündigungen wandeln escaped Steuerzeichen in echte Zeilenumbrüche um', () => {
+ assert.match(notices,/replace\(\/\\\\r\\\\n\|\\\\n\|\\\\r\/g,'\\n'\)/);
+ assert.match(notices,/ZEIT:d\.from&&d\.to\?d\.from\+'–'\+d\.to\+' Uhr'/);
+ assert.match(html,/be-announcements\.js\?v=4/);
+});
