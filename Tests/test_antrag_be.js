@@ -397,5 +397,15 @@ test('Beschädigte Schulaushang- und Lernsax-Vorlagen werden auf Standardtexte z
  assert.match(ann,/\['\{TITEL\}','\{DATUM\}','\{PROGRAMM\}'\]\.every/);
  assert.match(ann,/if\(!validTemplate\(value\.schoolNotice\)\)value\.schoolNotice=defaults\.schoolNotice/);
  assert.match(ann,/if\(!validTemplate\(value\.lernSaxPromo\)\)value\.lernSaxPromo=defaults\.lernSaxPromo/);
- assert.match(html,/antrag-be-app\.js\?v=1677/);
+ assert.match(html,/antrag-be-app\\.js\\?v=1678/);
+});
+
+
+test('Schulaushang 11 und 12 werden nicht mehr angeboten oder erzeugt', () => {
+ assert.doesNotMatch(html,/data-doc="schoolNotice"/);
+ assert.doesNotMatch(html,/schoolNoticeText/);
+ assert.doesNotMatch(app,/addSchoolNotice\(zip/);
+ assert.doesNotMatch(ann,/async function addSchoolNotice/);
+ assert.match(app,/if\(chosen\.has\('lernSaxPromo'\)\)window\.PABEAnnouncements\.addLernsax/);
+ assert.match(html,/antrag-be-app\.js\?v=1678/);
 });

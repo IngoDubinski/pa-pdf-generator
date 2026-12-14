@@ -16,7 +16,7 @@
   if(!validTemplate(value.lernSaxPromo))value.lernSaxPromo=defaults.lernSaxPromo;
   return value;
  }
- function save(){const value={schoolNotice:$('schoolNoticeText').value,lernSaxPromo:$('lernSaxPromoText').value};try{localStorage.setItem(KEY,JSON.stringify(value));}catch{}const p=profile();if(p){p.announcements=value;try{window.PAProfile.save(p);}catch{}}$('noticeTextStatus').textContent='Werbetexte lokal gespeichert.';}
+ function save(){const value={lernSaxPromo:$('lernSaxPromoText').value};try{localStorage.setItem(KEY,JSON.stringify(value));}catch{}const p=profile();if(p){p.announcements=value;try{window.PAProfile.save(p);}catch{}}$('noticeTextStatus').textContent='Werbetexte lokal gespeichert.';}
  const date=s=>{if(!s)return '';const [y,m,d]=s.split('-');return d+'.'+m+'.'+y;};
  function replace(text,d){
   // Alte/gespeicherte Textvorlagen können \u00fcbernommene Escape-Sequenzen statt echter Zeilenumbr\u00fcche enthalten.
@@ -48,9 +48,8 @@
   for(let i=0;i<lines.length;i++){const line=lines[i].trim();if(!line){y-=8;continue;}const title=i===0,size=title?18:10.5,f=title?bold:font,max=595.28-2*margin;let current='';for(const word of line.split(/\s+/)){const test=current?current+' '+word:word;if(f.widthOfTextAtSize(test,size)>max&&current){page.drawText(current,{x:margin,y,size,font:f,color:rgb(.08,.12,.18)});y-=size+4;current=word;}else current=test;}if(current){page.drawText(current,{x:margin,y,size,font:f,color:rgb(.08,.12,.18)});y-=size+5;}if(y<42)throw Error('Der Schulaushang passt nicht auf eine A4-Seite. Bitte Programmbeschreibung oder Text kürzen.');}
   return doc.save();
  }
- function init(){const v=read();$('schoolNoticeText').value=v.schoolNotice;$('lernSaxPromoText').value=v.lernSaxPromo;$('schoolNoticeText').addEventListener('input',save);$('lernSaxPromoText').addEventListener('input',save);$('resetNoticeTexts').addEventListener('click',()=>{$('schoolNoticeText').value=defaults.schoolNotice;$('lernSaxPromoText').value=defaults.lernSaxPromo;save();});}
- async function addSchoolNotice(zip,folder,d,opts={}){const t=replace($('schoolNoticeText').value,d),logo=opts.logoDataUrl||'';zip.file(folder+'11 Schulaushang.docx',await docx(t,logo));zip.file(folder+'12 Schulaushang.pdf',await pdf(t,logo));}
+ function init(){const v=read();$('lernSaxPromoText').value=v.lernSaxPromo;$('lernSaxPromoText').addEventListener('input',save);$('resetNoticeTexts').addEventListener('click',()=>{$('lernSaxPromoText').value=defaults.lernSaxPromo;save();});}
  function addLernsax(zip,folder,d){zip.file(folder+'13 Lernsax-Ankündigung.txt',replace($('lernSaxPromoText').value,d)+'\n');}
- window.PABEAnnouncements={addSchoolNotice,addLernsax,defaults,replace};
+ window.PABEAnnouncements={addLernsax,defaults,replace};
  document.addEventListener('DOMContentLoaded',()=>{if($('schoolNoticeText'))init();});
 })();
