@@ -269,7 +269,7 @@ test('Hinweise sind optional, standardmäßig leer und werden gespeichert', () =
 test('Kopf- und Fußzeile zeigen dieselbe aktuelle Version', () => {
   assert.match(html, /Antrag BE <small>v0.1.46/);
   assert.match(html, /Antrag BE v0.1.46/);
-  assert.match(html, /antrag-be-app\.js\?v=1671/);
+  assert.match(html, /antrag-be-app\.js\?v=1672/);
 });
 
 test('Vier-Seiten-Layout hat alle fünf Absatzanker und das Datumfeld', () => {
@@ -334,4 +334,13 @@ test('Vier Rückkehrmodi steuern Einverständniserklärung und Folgeunterlagen e
  assert.match(app,/if\(mode==='on_site'\)[\s\S]*?yesNoIndex/);
  assert.match(app,/returnDescription\(d\)/);
  assert.match(notices,/const mode=d\.returnMode/);
+});
+
+
+test('Serienbrief übernimmt Schülername und Klasse; Blanko-Felder haben zusätzlichen Schreibabstand', () => {
+ assert.match(app,/student\?\s*'Vorname:   '\+/);
+ assert.match(app,/student\?'Klasse:   '\+normClass\(student\.cls\)/);
+ assert.match(app,/Vorname:   ____________________     Nachname:   ____________________/);
+ assert.match(app,/drawAt\('Vorname:',left/);
+ assert.match(app,/drawAt\('____________________',left\+54/);
 });

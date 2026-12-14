@@ -596,9 +596,11 @@ async function consentPdf(d,templateBytes){
  y-=21;
  const stubTitle='Berufs-/Betriebserkundung '+company;
  drawAt(stubTitle,left,{size:11,bold:true,underline:true});y-=24;
- drawAt('Vorname: ____________________',left,{size:11,bold:true});
- drawAt('Nachname: ___________________',left+260,{size:11,bold:true});y-=30;
- drawAt('Klasse: __________',left,{size:11,bold:true});y-=32;
+ drawAt('Vorname:',left,{size:11,bold:true});
+ drawAt('____________________',left+54,{size:11,bold:true});
+ drawAt('Nachname:',left+260,{size:11,bold:true});
+ drawAt('_________________',left+324,{size:11,bold:true});y-=30;
+ drawAt('Klasse:',left,{size:11,bold:true});drawAt('__________',left+42,{size:11,bold:true});y-=32;
  drawRich([{text:'Werte Eltern,'}],{after:5});
  drawRich([{text:'bitte bestätigen Sie mit Ihrer Unterschrift die '},{text:'Teilnahme Ihrer Tochter/Ihres Sohnes an der Berufs-/Betriebserkundung '+company+' am '+date+'. Ohne die Bestätigung darf Ihr Kind nicht an der Erkundung teilnehmen.',bold:true}],{after:10});
  const mode=returnMode(d);
@@ -717,11 +719,19 @@ async function consentDocx(d,people,templateBytes){
      if(remaining){const keep=current.slice(0,remaining.length);textNode.textContent=keep;remaining=remaining.slice(keep.length);}
      else textNode.textContent='';
     }
-    block.splice(firstNameIndex+1,0,makeFieldParagraph('Vorname: ____________________     Nachname: ____________________',360));
-   }else block.splice(firstNameIndex,1,makeFieldParagraph('Vorname: ____________________     Nachname: ____________________',360));
+    const nameLine=student
+     ?'Vorname:   '+(student.firstName||getNameParts(student)[0])+'     Nachname:   '+(student.lastName||getNameParts(student)[1])
+     :'Vorname:   ____________________     Nachname:   ____________________';
+    block.splice(firstNameIndex+1,0,makeFieldParagraph(nameLine,360));
+   }else{
+    const nameLine=student
+     ?'Vorname:   '+(student.firstName||getNameParts(student)[0])+'     Nachname:   '+(student.lastName||getNameParts(student)[1])
+     :'Vorname:   ____________________     Nachname:   ____________________';
+    block.splice(firstNameIndex,1,makeFieldParagraph(nameLine,360));
+   }
   }
   const classIndex=block.findIndex(node=>node.localName==='p'&&node.textContent.includes('Klasse:'));
-  if(classIndex>=0)block.splice(classIndex,1,makeFieldParagraph('Klasse: __________',360));
+  if(classIndex>=0)block.splice(classIndex,1,makeFieldParagraph(student?'Klasse:   '+normClass(student.cls):'Klasse:   __________',360));
   {
    const mode=returnMode(d);
    const returnIndex=block.findIndex(node=>node.localName==='p'&&node.textContent.includes('Mein Kind darf nach der Veranstaltung'));
