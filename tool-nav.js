@@ -31,15 +31,9 @@
         const a = document.createElement('a');
         a.href = addKey(href);
         a.textContent = label;
+        if (href === 'profil.html') a.id = 'profileNavLink';
         if (location.pathname.endsWith('/' + href)) a.setAttribute('aria-current', 'page');
         nav.append(a);
-        if (href === 'profil.html') {
-          const indicator = document.createElement('span');
-          indicator.id = 'profileActiveIndicator';
-          indicator.className = 'profile-active-indicator';
-          indicator.hidden = true;
-          nav.append(indicator);
-        }
       }
 
       const menu = document.createElement('details');
