@@ -742,7 +742,7 @@ async function consentDocx(d,people,templateBytes){
   const meetingIndex=block.findIndex(node=>node.localName==='p'&&node.textContent.includes(values.MEETING_PLACE));
   const ticketIndex=block.findIndex(node=>node.localName==='p'&&/Fahrausweis|Fahrschein/.test(node.textContent));
   if(ticketIndex>=0)block.splice(ticketIndex,1);
-  if(meetingIndex>=0){const dynamic=consentLogistics(d).map(addConsentParagraph);block.splice(meetingIndex+1,0,...dynamic);}
+  if(meetingIndex>=0){const dynamic=consentLogistics(d).filter(line=>!line.startsWith('Die Veranstaltung endet vor Ort.')&&!line.startsWith('Nach der Veranstaltung erfolgt eine gemeinsame Rückfahrt')).map(addConsentParagraph);block.splice(meetingIndex+1,0,...dynamic);}
 
   if(index){
    const firstParagraph=block.find(node=>node.localName==='p');
