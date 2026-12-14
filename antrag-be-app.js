@@ -688,34 +688,32 @@ async function consentDocx(d,people,templateBytes){
    t.textContent=value;
   }
   // Vor- und Nachname in einer kompakten Zeile zusammenführen.
-  const makeWritingSpace=()=>{const p=doc.createElementNS(W,'w:p'),pPr=doc.createElementNS(W,'w:pPr'),spacing=doc.createElementNS(W,'w:spacing');spacing.setAttributeNS(W,'w:after','120');spacing.setAttributeNS(W,'w:line','300');spacing.setAttributeNS(W,'w:lineRule','auto');pPr.append(spacing);p.append(pPr);return p;};
+  const makeFieldParagraph=(label,after=260)=>{
+   const p=doc.createElementNS(W,'w:p'),pPr=doc.createElementNS(W,'w:pPr'),spacing=doc.createElementNS(W,'w:spacing');
+   spacing.setAttributeNS(W,'w:before','80');spacing.setAttributeNS(W,'w:after',String(after));spacing.setAttributeNS(W,'w:line','300');spacing.setAttributeNS(W,'w:lineRule','auto');pPr.append(spacing);
+   const jc=doc.createElementNS(W,'w:jc');jc.setAttributeNS(W,'w:val','left');pPr.append(jc);p.append(pPr);
+   const r=doc.createElementNS(W,'w:r'),rp=doc.createElementNS(W,'w:rPr'),bold=doc.createElementNS(W,'w:b'),fonts=doc.createElementNS(W,'w:rFonts'),size=doc.createElementNS(W,'w:sz'),t=doc.createElementNS(W,'w:t');
+   fonts.setAttributeNS(W,'w:ascii','Arial');fonts.setAttributeNS(W,'w:hAnsi','Arial');size.setAttributeNS(W,'w:val','22');rp.append(bold,fonts,size);
+   t.textContent=label;t.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve');r.append(rp,t);p.append(r);return p;
+  };
   const firstNameIndex=block.findIndex(node=>node.localName==='p'&&node.textContent.includes('Vorname:'));
   const lastNameIndex=block.findIndex(node=>node.localName==='p'&&node.textContent.includes('Nachname:'));
   if(lastNameIndex>=0&&lastNameIndex!==firstNameIndex)block.splice(lastNameIndex,1);
   if(firstNameIndex>=0){
-   const nameParagraph=doc.createElementNS(W,'w:p');
-   const pPr=doc.createElementNS(W,'w:pPr'),spacing=doc.createElementNS(W,'w:spacing');
-   spacing.setAttributeNS(W,'w:after','120');pPr.append(spacing);nameParagraph.append(pPr);
-   const r=doc.createElementNS(W,'w:r'),rp=doc.createElementNS(W,'w:rPr'),b=doc.createElementNS(W,'w:b'),fonts=doc.createElementNS(W,'w:rFonts'),size=doc.createElementNS(W,'w:sz'),t=doc.createElementNS(W,'w:t');
-   fonts.setAttributeNS(W,'w:ascii','Arial');fonts.setAttributeNS(W,'w:hAnsi','Arial');rp.append(b,fonts);size.setAttributeNS(W,'w:val','22');rp.append(size);
-   rp.append(b);t.textContent='Vorname: ____________________     Nachname: ____________________';t.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve');r.append(rp,t);nameParagraph.append(r);
    const oldName=block[firstNameIndex];
    const titleText=oldName.textContent.split('Vorname:')[0].trim();
    if(titleText){
-    let titleRemaining=titleText;
+    let remaining=titleText;
     for(const textNode of [...oldName.getElementsByTagNameNS(W,'t')]){
      const current=textNode.textContent||'';
-     if(titleRemaining){
-      const keep=current.slice(0,titleRemaining.length);
-      textNode.textContent=keep;
-      titleRemaining=titleRemaining.slice(keep.length);
-     }else textNode.textContent='';
+     if(remaining){const keep=current.slice(0,remaining.length);textNode.textContent=keep;remaining=remaining.slice(keep.length);}
+     else textNode.textContent='';
     }
-    block.splice(firstNameIndex+1,0,nameParagraph,makeWritingSpace());
-   }else block.splice(firstNameIndex,1,nameParagraph,makeWritingSpace());
+    block.splice(firstNameIndex+1,0,makeFieldParagraph('Vorname: ____________________     Nachname: ____________________',360));
+   }else block.splice(firstNameIndex,1,makeFieldParagraph('Vorname: ____________________     Nachname: ____________________',360));
   }
   const classIndex=block.findIndex(node=>node.localName==='p'&&node.textContent.includes('Klasse:'));
-  if(classIndex>=0)block.splice(classIndex+1,0,makeWritingSpace());
+  if(classIndex>=0)block.splice(classIndex,1,makeFieldParagraph('Klasse: __________',360));
   if(d.returnPlace==='klotzsche'){
    const returnIndex=block.findIndex(node=>node.localName==='p'&&node.textContent.includes('Mein Kind darf nach der Veranstaltung'));
    if(returnIndex>=0){
