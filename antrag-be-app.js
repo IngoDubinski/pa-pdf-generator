@@ -211,7 +211,7 @@ async function aushangDocx(d,students){
  const content=header+detailLine+para(dateText,28,true,760,620)+para('Treff: '+meetTime+' '+meetPlace,24,false,0,220)+para('Vor Ort: '+from+' – '+to+' (Ende vor Ort)',24,false,0,220)+para(addr,24,false,0,0)+para('Angemeldete SuS:',24,false,900,180)+table+para('Zustimmung der Eltern liegt vor. Falls keine Freistellung vom Unterricht möglich ist, bitte um kurze Info. Viele Grüße, Ralf',22,false,700,0);
  const docXml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="'+W+'" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>'+content+'<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="850" w:bottom="800" w:left="900" w:right="900"/></w:sectPr></w:body></w:document>';
  const zip=new Z();
- zip.file('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'+(logoDataUrl?'<Default Extension="png" ContentType="image/png"/>':'')+'<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+ zip.file('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'+'<Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
  zip.file('_rels/.rels','<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
  zip.file('word/document.xml',docXml);
  zip.file('word/_rels/document.xml.rels','<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+rels+'</Relationships>');
@@ -235,9 +235,9 @@ async function studentPosterDocx(d){
  const time=[d.from,d.to].filter(Boolean).join('–')+(d.from||d.to?' Uhr':'ZEIT');
  const jobs=[d.field,d.jobs].filter(Boolean).join(' · ')||'Berufsfeld / Ausbildungsberufe';
  const meet=[d.meettime?d.meettime+' Uhr':'',d.meeting||'Treffpunkt','(Begleitung durch Praxisberater)'].filter(Boolean).join(' · ');
- const label=(s)=>'<w:p><w:pPr><w:spacing w:before="0" w:after="35"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/><w:sz w:val="20"/><w:b/><w:color w:val="0066A1"/></w:rPr><w:t xml:space="preserve">'+esc(s)+'</w:t></w:r></w:p>';
- const value=(s,after=80)=>'<w:p><w:pPr><w:spacing w:before="0" w:after="'+after+'"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/><w:sz w:val="30"/></w:rPr><w:t xml:space="preserve">'+esc(s||'—')+'</w:t></w:r></w:p>';
- const row=(heading,content,fill='EAF2F7')=>'<w:tr><w:trPr><w:trHeight w:val="950" w:hRule="atLeast"/></w:trPr><w:tc><w:tcPr><w:tcW w:w="9638" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="'+fill+'"/><w:tcMar><w:top w:w="170" w:type="dxa"/><w:left w:w="220" w:type="dxa"/><w:bottom w:w="170" w:type="dxa"/><w:right w:w="220" w:type="dxa"/></w:tcMar></w:tcPr>'+label(heading)+value(content,0)+'</w:tc></w:tr>';
+ const label=(s)=>'<w:p><w:pPr><w:spacing w:before="0" w:after="100"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/><w:sz w:val="20"/><w:b/><w:color w:val="0066A1"/></w:rPr><w:t xml:space="preserve">'+esc(s)+'</w:t></w:r></w:p>';
+ const value=(s,after=160)=>'<w:p><w:pPr><w:spacing w:before="0" w:after="'+after+'" w:line="360" w:lineRule="auto"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/><w:sz w:val="30"/></w:rPr><w:t xml:space="preserve">'+esc(s||'—')+'</w:t></w:r></w:p>';
+ const row=(heading,content,fill='EAF2F7')=>'<w:tr><w:trPr><w:trHeight w:val="1150" w:hRule="atLeast"/></w:trPr><w:tc><w:tcPr><w:tcW w:w="9638" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="'+fill+'"/><w:tcMar><w:top w:w="170" w:type="dxa"/><w:left w:w="220" w:type="dxa"/><w:bottom w:w="170" w:type="dxa"/><w:right w:w="220" w:type="dxa"/></w:tcMar></w:tcPr>'+label(heading)+value(content,0)+'</w:tc></w:tr>';
  let imageDrawing='',rels='',media='';
  if(logoDataUrl){
   const b64=logoDataUrl.split(',')[1]||'',binary=atob(b64),bytes=new Uint8Array(binary.length);
@@ -322,7 +322,7 @@ async function studentPosterPdf(d){
   const boxH=pad+labelH+5+Math.max(1,lines.length)*17+pad;
   y-=boxH;
   page.drawRectangle({x:left,y,width,height:boxH,color:bg});
-  draw(label,left+pad,y+boxH-pad-labelSize,labelSize,bold,blue);
+  draw(label+(label==='BERUFSFELD / AUSBILDUNGSBERUFE'?' :':''),left+pad,y+boxH-pad-labelSize,labelSize,bold,blue);
   lines.forEach((line,j)=>draw(line,left+pad,y+boxH-pad-labelH-5-valueSize-j*17,valueSize,regular,ink));
   y-=7;
  }
