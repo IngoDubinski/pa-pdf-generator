@@ -267,6 +267,60 @@ async function studentPosterDocx(d){
  return zip.generateAsync({type:'uint8array'});
 }
 
+
+async function studentPosterPdf(d){
+ const pdf=await P.PDFDocument.create(),page=pdf.addPage([595.28,841.89]);
+ const regular=await pdf.embedFont(P.StandardFonts.Helvetica),bold=await pdf.embedFont(P.StandardFonts.HelveticaBold);
+ const navy=P.rgb(0,.255,.412),blue=P.rgb(0,.4,.631),pale=P.rgb(.918,.949,.969),light=P.rgb(.953,.965,.973),white=P.rgb(1,1,1),ink=P.rgb(.12,.15,.18);
+ const left=42,right=553,width=right-left;
+ const cleanText=v=>String(v??'').replace(/\s+/g,' ').trim();
+ const draw=(text,x,y,size,font=regular,color=ink)=>{const t=cleanText(text);if(t)page.drawText(t,{x,y,size,font,color});};
+ const wrap=(text,font,size,max)=>{const words=cleanText(text).split(' ').filter(Boolean),lines=[];let line='';for(const word of words){const test=line?line+' '+word:word;if(font.widthOfTextAtSize(test,size)>max&&line){lines.push(line);line=word;}else line=test;}if(line)lines.push(line);return lines;};
+ const drawWrapped=(text,x,y,size,font,color,maxWidth,lineHeight)=>{const lines=wrap(text,font,size,maxWidth);lines.forEach((line,i)=>draw(line,x,y-i*lineHeight,size,font,color));return lines.length*lineHeight;};
+ let y=798;
+ const title='BETRIEBSERKUNDUNG';draw(title,left+(width-bold.widthOfTextAtSize(title,27))/2,y,27,bold,navy);y-=44;
+ const company=cleanText(d.company)||'Betrieb';
+ draw(company,left,y,19,bold,navy);
+ if(logoDataUrl){
+  const raw=Uint8Array.from(atob(logoDataUrl.split(',')[1]),c=>c.charCodeAt(0));
+  const img=await pdf.embedPng(raw),maxW=105,maxH=42,scale=Math.min(maxW/img.width,maxH/img.height);
+  page.drawImage(img,{x:right-img.width*scale,y:y-9,width:img.width*scale,height:img.height*scale});
+ }
+ y-=32;
+ page.drawRectangle({x:left,y:y-12,width,height:43,color:blue});
+ const date=d.date&&d.date.length===10?fmt(d.date):'DATUM · WOCHENTAG',dateSize=21;
+ draw(date,left+(width-bold.widthOfTextAtSize(date,dateSize))/2,y+2,dateSize,bold,white);y-=32;
+ const jobs=[d.field,d.jobs].filter(Boolean).join(' · ')||'Berufsfeld / Ausbildungsberufe';
+ const meet=[d.meettime?d.meettime+' Uhr':'',d.meeting||'Treffpunkt'].filter(Boolean).join(' · ');
+ const time=[d.from,d.to].filter(Boolean).join('–')+(d.from||d.to?' Uhr':'ZEIT');
+ const rows=[
+  ['ADRESSE',d.address||'Straße, Hausnummer · PLZ Ort'],
+  ['BERUFSFELD / AUSBILDUNGSBERUFE',jobs],
+  ['PROGRAMM',d.program||'Was erwartet euch?'],
+  ['TREFFZEIT / -ORT',meet],
+  ['ZEIT',time],
+  ['KAPAZITÄT',d.capacity?d.capacity+' Plätze':'Anzahl der verfügbaren Plätze'],
+  ['ANMELDUNG','Beim Praxisberater oder online'+(d.signup?' · '+d.signup:'')]
+ ];
+ for(let i=0;i<rows.length;i++){
+  const [label,value]=rows[i],bg=i%2===0?pale:light;
+  const labelSize=9.5,valueSize=14.5,pad=10,labelH=13;
+  const lines=wrap(value,regular,valueSize,width-2*pad);
+  const boxH=pad+labelH+5+Math.max(1,lines.length)*17+pad;
+  y-=boxH;
+  page.drawRectangle({x:left,y,width,height:boxH,color:bg});
+  draw(label,left+pad,y+boxH-pad-labelSize,labelSize,bold,blue);
+  lines.forEach((line,j)=>draw(line,left+pad,y+boxH-pad-labelH-5-valueSize-j*17,valueSize,regular,ink));
+  y-=7;
+ }
+ y-=10;
+ const call='DU MÖCHTEST DABEI SEIN?',callSize=19;
+ draw(call,left+(width-bold.widthOfTextAtSize(call,callSize))/2,y,callSize,bold,navy);y-=28;
+ const sub='DANN MELDE DICH RECHTZEITIG AN!',subSize=15;
+ draw(sub,left+(width-bold.widthOfTextAtSize(sub,subSize))/2,y,subSize,bold,blue);
+ return pdf.save();
+}
+
 async function schoolDoc(d,students){
  let templateBytes=null;
  const hosted=await fetch('Vorlagen/BE/Antrag%20Schulleitung%20Betriebserkundung.docx',{cache:'no-cache'});
@@ -838,7 +892,7 @@ async function generate(){if(busy)return;
  if(chosen.has('emailTxt'))zip.file(folder+'08 E-Mail-Versandtext '+clean(d.company)+' '+consentShortDate(d.date)+'.txt',consentEmailText(d,students));
  if(chosen.has('lernSaxTxt'))zip.file(folder+'09 Eintrag Lernsax.txt',lernSaxText(d,students));
  if(chosen.has('aushang'))zip.file(folder+'10 Aushang Lehrerzimmer.docx',await aushangDocx(d,students));
- if(chosen.has('studentPoster'))zip.file(folder+'11 Schüler-Aushang Betriebserkundung.docx',await studentPosterDocx(d));
+ if(chosen.has('studentPoster')){zip.file(folder+'11 Schüler-Aushang Betriebserkundung.docx',await studentPosterDocx(d));zip.file(folder+'12 Schüler-Aushang Betriebserkundung.pdf',await studentPosterPdf(d));}
  if(chosen.has('lernSaxPromo')&&!window.PABEAnnouncements)throw Error('Ankündigungsmodul nicht geladen. Bitte Seite neu laden.');
  if(logoDataUrl){const ext='png';const raw=atob(logoDataUrl.split(',')[1]);const bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));zip.file(folder+'Firmenlogo/'+clean(logoFileName.replace(/\.[^.]+$/,''))+'.'+ext,bytes);}
  if(chosen.has('lernSaxPromo'))window.PABEAnnouncements.addLernsax(zip,folder,d);
@@ -846,7 +900,7 @@ async function generate(){if(busy)return;
  const readme=['Bearbeitbare Unterlagen: Word-Dokumente sowie Feedbackliste (Excel und PDF).','Die amtliche Schulleitungsvorlage bleibt in ihrem Originalaufbau erhalten.','Die Blanko-Einverständniserklärung wird als PDF und DOCX ausgegeben; der personalisierte Serienbrief enthält eine A4-Seite je ausgewähltem Schüler.','Die E-Mail-TXT enthält erkannte Adressen aus dem Microsoft-Forms-Import und einen vorbereiteten Nachrichtentext.','Die Datei „Eintrag Lernsax.txt“ enthält den vorbereiteten LernSax-Eintrag mit den ausgewählten Schülern.','Der Aushang Lehrerzimmer wird als Word-Datei mit den ausgewählten Schülern und optionalem Firmenlogo erstellt.','Die Veranstaltung.json enthält die vollständige Teilnehmerliste inklusive Klassen und E-Mail-Adressen. Ein hochgeladenes Firmenlogo wird zusätzlich als Datei im Ordner Firmenlogo ausgegeben, wenn die Logo-Option aktiviert ist.','Die Teilnehmerliste enthält den Bearbeitungsstand mit Datum und Uhrzeit in der Fußzeile.','Druck: Word/LibreOffice beziehungsweise Excel öffnen, vor dem Ausdruck prüfen und dort ausdrucken.'];
  zip.file(folder+'BITTE LESEN.txt',readme.join('\n')+'\n');
  const blob=await zip.generateAsync({type:'blob'});download(blob,clean('BE '+d.company+' '+d.date.slice(0,4))+'.zip','application/zip');
- const made=[];if(chosen.has('antrag'))made.push('Schulleitungsantrag und Teilnehmerliste');if(chosen.has('feedback'))made.push('Feedbackliste');if(chosen.has('consent'))made.push('Blanko-EV als PDF');if(chosen.has('consentWord'))made.push('Blanko-EV als DOCX');if(chosen.has('consentSeries'))made.push('Serienbrief mit '+students.length+' Einzelseiten');if(chosen.has('emailTxt'))made.push('E-Mail-TXT mit '+new Set(students.flatMap(st=>st.emails||[])).size+' Adressen');if(chosen.has('lernSaxTxt'))made.push('Eintrag Lernsax-TXT');if(chosen.has('aushang'))made.push('Aushang Lehrerzimmer');if(chosen.has('studentPoster'))made.push('Schüler-Aushang Betriebserkundung');if(chosen.has('schoolNotice'))made.push('Schulaushang (DOCX + PDF)');if(logoDataUrl)made.push('Firmenlogo');if(chosen.has('lernSaxPromo'))made.push('Lernsax-Ankündigung (TXT)');
+ const made=[];if(chosen.has('antrag'))made.push('Schulleitungsantrag und Teilnehmerliste');if(chosen.has('feedback'))made.push('Feedbackliste');if(chosen.has('consent'))made.push('Blanko-EV als PDF');if(chosen.has('consentWord'))made.push('Blanko-EV als DOCX');if(chosen.has('consentSeries'))made.push('Serienbrief mit '+students.length+' Einzelseiten');if(chosen.has('emailTxt'))made.push('E-Mail-TXT mit '+new Set(students.flatMap(st=>st.emails||[])).size+' Adressen');if(chosen.has('lernSaxTxt'))made.push('Eintrag Lernsax-TXT');if(chosen.has('aushang'))made.push('Aushang Lehrerzimmer');if(chosen.has('studentPoster'))made.push('Schüler-Aushang Betriebserkundung (DOCX + PDF)');if(chosen.has('schoolNotice'))made.push('Schulaushang (DOCX + PDF)');if(logoDataUrl)made.push('Firmenlogo');if(chosen.has('lernSaxPromo'))made.push('Lernsax-Ankündigung (TXT)');
  $('status').textContent='Fertig: '+made.join(', ')+'. Alle Dateien liegen im ZIP.';
  }catch(e){console.error(e);$('status').textContent='Erstellung fehlgeschlagen: '+e.message;}finally{busy=false;$('generate').disabled=false;}
 }
