@@ -220,15 +220,24 @@ async function aushangDocx(d,students){
 }
 
 
+
+async function posterBrandingPng(){
+ const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="175" viewBox="0 0 1300 175"><rect width="1300" height="175" fill="white"/><g font-family="Arial,sans-serif" fill="#111"><text x="23" y="31" font-size="21">SACHSEN</text><text x="123" y="70" font-size="23">Die Maßnahme »Praxisberaterinnen und Praxisberater an Oberschulen« wird finanziert</text><text x="123" y="102" font-size="23">durch Steuermittel auf der Grundlage des vom Sächsischen Landtag beschlossenen</text><text x="123" y="134" font-size="23">Haushaltes sowie durch Mittel der Bundesagentur für Arbeit Regionaldirektion Sachsen.</text><text x="1023" y="84" font-size="24" font-weight="bold">Bundesagentur für Arbeit</text><text x="1023" y="113" font-size="21">Regionaldirektion Sachsen</text></g><g fill="#16883b"><path d="M23 45h86v12H23zM23 63h86v12H23zM23 81h86v12H23zM23 99h86v12H23zM23 117h86v12H23zM23 135h86v12H23z"/><path d="M23 45h18v102H23z"/></g><circle cx="989" cy="82" r="22" fill="#d71920"/><path d="M977 94l12-27 13 27h-7l-6-13-6 13z" fill="white"/></svg>';
+ const bmp=await createImageBitmap(new Blob([svg],{type:'image/svg+xml'}));
+ const canvas=document.createElement('canvas');canvas.width=1300;canvas.height=175;
+ const ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,1300,175);ctx.drawImage(bmp,0,0);bmp.close();
+ const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+ return new Uint8Array(await blob.arrayBuffer());
+}
 async function studentPosterDocx(d){
  const W='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
  const date=d.date&&d.date.length===10?fmt(d.date):'DATUM · WOCHENTAG';
  const time=[d.from,d.to].filter(Boolean).join('–')+(d.from||d.to?' Uhr':'ZEIT');
  const jobs=[d.field,d.jobs].filter(Boolean).join(' · ')||'Berufsfeld / Ausbildungsberufe';
- const meet=[d.meettime?d.meettime+' Uhr':'',d.meeting||'Treffpunkt'].filter(Boolean).join(' · ');
+ const meet=[d.meettime?d.meettime+' Uhr':'',d.meeting||'Treffpunkt','(Begleitung durch Praxisberater)'].filter(Boolean).join(' · ');
  const label=(s)=>'<w:p><w:pPr><w:spacing w:before="0" w:after="35"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/><w:sz w:val="20"/><w:b/><w:color w:val="0066A1"/></w:rPr><w:t xml:space="preserve">'+esc(s)+'</w:t></w:r></w:p>';
  const value=(s,after=80)=>'<w:p><w:pPr><w:spacing w:before="0" w:after="'+after+'"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/><w:sz w:val="30"/></w:rPr><w:t xml:space="preserve">'+esc(s||'—')+'</w:t></w:r></w:p>';
- const row=(heading,content,fill='EAF2F7')=>'<w:tr><w:trPr><w:trHeight w:val="950" w:hRule="atLeast"/></w:trPr><w:tc><w:tcPr><w:tcW w:w="9638" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="'+fill+'"/><w:tcMar><w:top w:w="115" w:type="dxa"/><w:left w:w="220" w:type="dxa"/><w:bottom w:w="115" w:type="dxa"/><w:right w:w="220" w:type="dxa"/></w:tcMar></w:tcPr>'+label(heading)+value(content,0)+'</w:tc></w:tr>';
+ const row=(heading,content,fill='EAF2F7')=>'<w:tr><w:trPr><w:trHeight w:val="950" w:hRule="atLeast"/></w:trPr><w:tc><w:tcPr><w:tcW w:w="9638" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="'+fill+'"/><w:tcMar><w:top w:w="170" w:type="dxa"/><w:left w:w="220" w:type="dxa"/><w:bottom w:w="170" w:type="dxa"/><w:right w:w="220" w:type="dxa"/></w:tcMar></w:tcPr>'+label(heading)+value(content,0)+'</w:tc></w:tr>';
  let imageDrawing='',rels='',media='';
  if(logoDataUrl){
   const b64=logoDataUrl.split(',')[1]||'',binary=atob(b64),bytes=new Uint8Array(binary.length);
@@ -244,11 +253,11 @@ async function studentPosterDocx(d){
  }
  const logoCell='<w:tc><w:tcPr><w:tcW w:w="2800" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:pPr><w:jc w:val="right"/></w:pPr>'+imageDrawing+'</w:p></w:tc>';
  const brandText=logoDataUrl?'':value(d.company||'Betrieb',0);
- const header='<w:tbl><w:tblPr><w:tblW w:w="9638" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblBorders><w:top w:val="nil"/><w:left w:val="nil"/><w:bottom w:val="nil"/><w:right w:val="nil"/><w:insideH w:val="nil"/><w:insideV w:val="nil"/></w:tblBorders></w:tblPr><w:tblGrid><w:gridCol w:w="6838"/><w:gridCol w:w="2800"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w="6838" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>'+value(d.company||'Betrieb',0)+'</w:tc>'+logoCell+'</w:tr></w:tbl>';
+ const header='<w:tbl><w:tblPr><w:tblW w:w="9638" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblBorders><w:top w:val="nil"/><w:left w:val="nil"/><w:bottom w:val="nil"/><w:right w:val="nil"/><w:insideH w:val="nil"/><w:insideV w:val="nil"/></w:tblBorders></w:tblPr><w:tblGrid><w:gridCol w:w="6838"/><w:gridCol w:w="2800"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w="6838" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>'+value(d.company||'Betrieb',0).replace('w:sz w:val="30"','w:sz w:val="44"')+'</w:tc>'+logoCell+'</w:tr></w:tbl>';
  const dateBanner='<w:tbl><w:tblPr><w:tblW w:w="9638" w:type="dxa"/><w:tblBorders><w:top w:val="nil"/><w:left w:val="nil"/><w:bottom w:val="nil"/><w:right w:val="nil"/></w:tblBorders></w:tblPr><w:tr><w:tc><w:tcPr><w:shd w:fill="0066A1"/><w:tcMar><w:top w:w="210" w:type="dxa"/><w:bottom w:w="210" w:type="dxa"/></w:tcMar></w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:after="0"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/><w:sz w:val="42"/><w:b/><w:color w:val="FFFFFF"/></w:rPr><w:t xml:space="preserve">'+esc(date)+'</w:t></w:r></w:p></w:tc></w:tr></w:tbl>';
  const fields=[
   row('ADRESSE',d.address||'Straße, Hausnummer · PLZ Ort'),
-  row('BERUFSFELD / AUSBILDUNGSBERUFE',jobs,'F3F6F8'),
+  row('BERUFSFELD / AUSBILDUNGSBERUFE:',jobs,'F3F6F8'),
   row('PROGRAMM',d.program||'Was erwartet euch?'),
   row('TREFFZEIT / -ORT',meet,'F3F6F8'),
   row('ZEIT',time),
@@ -256,13 +265,17 @@ async function studentPosterDocx(d){
   row('ANMELDUNG','Beim Praxisberater oder online'+(d.signup?' · '+d.signup:''), 'EAF2F7')
  ].join('');
  const footer='<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="220" w:after="0"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/><w:sz w:val="38"/><w:b/><w:color w:val="004169"/></w:rPr><w:t>DU MÖCHTEST DABEI SEIN?</w:t></w:r></w:p><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:after="0"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/><w:sz w:val="30"/><w:b/><w:color w:val="0066A1"/></w:rPr><w:t>DANN MELDE DICH RECHTZEITIG AN!</w:t></w:r></w:p>';
+ const brandBytes=await posterBrandingPng();
  const content='<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="100" w:after="0"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/><w:sz w:val="58"/><w:b/><w:color w:val="004169"/></w:rPr><w:t>BETRIEBSERKUNDUNG</w:t></w:r></w:p>'+header+'<w:p><w:pPr><w:spacing w:after="100"/></w:pPr></w:p>'+dateBanner+'<w:p><w:pPr><w:spacing w:after="90"/></w:pPr></w:p><w:tbl><w:tblPr><w:tblW w:w="9638" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblBorders><w:top w:val="nil"/><w:left w:val="nil"/><w:bottom w:val="nil"/><w:right w:val="nil"/><w:insideH w:val="nil"/><w:insideV w:val="nil"/></w:tblBorders></w:tblPr><w:tblGrid><w:gridCol w:w="9638"/></w:tblGrid>'+fields+'</w:tbl>'+footer;
- const docXml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="'+W+'" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>'+content+'<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="650" w:bottom="650" w:left="850" w:right="850"/></w:sectPr></w:body></w:document>';
+ const docXml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="'+W+'" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>'+content+'<w:sectPr><w:footerReference w:type="default" r:id="rIdBrandFooter"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="650" w:bottom="1050" w:left="850" w:right="850"/></w:sectPr></w:body></w:document>';
  const zip=new Z();
  zip.file('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'+(logoDataUrl?'<Default Extension="png" ContentType="image/png"/>':'')+'<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
  zip.file('_rels/.rels','<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
  zip.file('word/document.xml',docXml);
- zip.file('word/_rels/document.xml.rels','<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+rels+'</Relationships>');
+ zip.file('word/_rels/document.xml.rels','<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+rels+'<Relationship Id="rIdBrandFooter" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/></Relationships>');
+ zip.file('word/footer1.xml','<?xml version="1.0" encoding="UTF-8"?><w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:drawing><wp:inline><wp:extent cx="10400000" cy="1400000"/><wp:docPr id="2" name="Förderleiste Sachsen und Bundesagentur"/><wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="2" name="foerderleiste.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdBrand"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="10400000" cy="1400000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></w:drawing></w:r></w:p></w:ftr>');
+ zip.file('word/_rels/footer1.xml.rels','<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdBrand" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/foerderleiste.png"/></Relationships>');
+ zip.file('word/media/foerderleiste.png',brandBytes);
  if(media)zip.file('word/media/logo.png',media);
  return zip.generateAsync({type:'uint8array'});
 }
@@ -280,7 +293,7 @@ async function studentPosterPdf(d){
  let y=798;
  const title='BETRIEBSERKUNDUNG';draw(title,left+(width-bold.widthOfTextAtSize(title,27))/2,y,27,bold,navy);y-=44;
  const company=cleanText(d.company)||'Betrieb';
- draw(company,left,y,19,bold,navy);
+ draw(company,left,y,22,bold,navy);
  if(logoDataUrl){
   const raw=Uint8Array.from(atob(logoDataUrl.split(',')[1]),c=>c.charCodeAt(0));
   const img=await pdf.embedPng(raw),maxW=105,maxH=42,scale=Math.min(maxW/img.width,maxH/img.height);
@@ -295,7 +308,7 @@ async function studentPosterPdf(d){
  const time=[d.from,d.to].filter(Boolean).join('–')+(d.from||d.to?' Uhr':'ZEIT');
  const rows=[
   ['ADRESSE',d.address||'Straße, Hausnummer · PLZ Ort'],
-  ['BERUFSFELD / AUSBILDUNGSBERUFE',jobs],
+  ['BERUFSFELD / AUSBILDUNGSBERUFE:',jobs],
   ['PROGRAMM',d.program||'Was erwartet euch?'],
   ['TREFFZEIT / -ORT',meet],
   ['ZEIT',time],
@@ -318,6 +331,7 @@ async function studentPosterPdf(d){
  draw(call,left+(width-bold.widthOfTextAtSize(call,callSize))/2,y,callSize,bold,navy);y-=28;
  const sub='DANN MELDE DICH RECHTZEITIG AN!',subSize=15;
  draw(sub,left+(width-bold.widthOfTextAtSize(sub,subSize))/2,y,subSize,bold,blue);
+ const brandBytes=await posterBrandingPng(),brand=await pdf.embedPng(brandBytes); page.drawImage(brand,{x:left,y:15,width:511,height:68.8});
  return pdf.save();
 }
 
