@@ -222,7 +222,7 @@ async function aushangDocx(d,students){
 
 async function studentPosterDocx(d){
  const W='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
- const date=/^\\d{4}-\\d\\d-\\d\\d$/.test(d.date||'')?fmt(d.date):'DATUM · WOCHENTAG';
+ const date=d.date&&d.date.length===10?fmt(d.date):'DATUM · WOCHENTAG';
  const time=[d.from,d.to].filter(Boolean).join('–')+(d.from||d.to?' Uhr':'ZEIT');
  const jobs=[d.field,d.jobs].filter(Boolean).join(' · ')||'Berufsfeld / Ausbildungsberufe';
  const meet=[d.meettime?d.meettime+' Uhr':'',d.meeting||'Treffpunkt'].filter(Boolean).join(' · ');
