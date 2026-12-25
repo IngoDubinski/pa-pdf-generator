@@ -5,7 +5,7 @@ const val=id=>($(id)?.value||'').trim();
 const fields=['child','birth','childGender','since','className','oldSchool','oldContact','guardian','phone','address','newSchool','advisor','role','schoolAddress','salutation','contactSurname','email'];
 function data(){return Object.fromEntries(fields.map(k=>[k,val(k)]));}
 function dateDE(s){if(!s)return '';const [y,m,d]=s.split('-');return d?d+'.'+m+'.'+y:m+'.'+y;}
-function monthDE(s){if(!s)return 'MM/JJJJ';const [y,m]=s.split('-');return m+'/'+y;}
+function monthDE(s){const match=/^(\\d{4})-(\\d{2})$/.exec(String(s||'').trim());if(!match)throw Error('Bitte den Eintrittsmonat vollständig auswählen.');return match[2]+'/'+match[1];}
 function requireFields(ids){const missing=ids.filter(k=>!val(k));if(missing.length){$(missing[0]).focus();throw Error('Bitte Pflichtfeld ausfüllen: '+missing.map(k=>({child:'Name des Kindes',since:'Eintrittsmonat',oldSchool:'Ehemalige Schule',guardian:'Name der Sorgeberechtigten',newSchool:'Aktuelle Schule'}[k]||k)).join(', '));}}
 function safeName(s){return (s||'Kind').replace(/[^\p{L}\p{N}-]+/gu,'_').replace(/^_|_$/g,'');}
 function applyProfile(p){if(!p||typeof p!=='object')throw Error('Das JSON-Profil ist ungültig.');const map={advisor:p.advisor||p.name,role:p.role,newSchool:p.newSchool||p.school,schoolAddress:p.schoolAddress};for(const [id,value] of Object.entries(map))if(value)$(id).value=String(value);$('profileStatus').textContent='Profilangaben übernommen. Bitte die Angaben prüfen und bei Bedarf ergänzen.';}
@@ -46,7 +46,7 @@ async function createPdf(){
 }
 function makeMail(){
  requireFields(['child','since','oldSchool','newSchool']);
- const d=data(),name=d.child,month=monthDE(d.since),person=d.contactSurname,studentWord=d.childGender==='m'?'Schüler':'Schülerin',studentLower=d.childGender==='m'?'Schüler':'Schülerin';
+ const d=data(),name=d.child,month=monthDE(d.since),person=d.contactSurname,studentWord=d.childGender==='m'?'Schüler':'Schülerin',formerStudent=d.childGender==='m'?'Ihr ehemaliger Schüler':'Ihre ehemalige Schülerin';
  let greeting='Sehr geehrte Kollegin / sehr geehrter Kollege';if(d.salutation==='frau')greeting='Sehr geehrte Frau'+(person?' '+person:'');if(d.salutation==='herr')greeting='Sehr geehrter Herr'+(person?' '+person:'');
  const subject='Betreff: Anfrage zu Unterlagen für '+name;
  const body=[subject,'',greeting+',','', 'ich möchte Sie informieren, dass Ihre ehemalige '+studentWord+' '+name+' seit '+month+' '+studentLower+' der '+(d.newSchool||'aktuellen Schule')+' ist und am Projekt Praxisberatung teilnimmt. Für die Fortführung der Berufsorientierung benötige ich alle relevanten Unterlagen (AC-Profil und die Seiten 1 und 2 des Entwicklungsplans), sofern diese vorhanden sind.','', 'Es reichen digitale Kopien oder Scans per E-Mail. Die Zustimmung der Sorgeberechtigten habe ich dieser E-Mail als PDF-Scan beigefügt.','', 'Ich danke Ihnen im Voraus für Ihre Unterstützung.','', 'Kollegiale Grüße',d.advisor,d.role].filter(x=>x!==undefined).join('\n');
