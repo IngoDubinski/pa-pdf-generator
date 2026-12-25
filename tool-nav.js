@@ -24,6 +24,7 @@
         ['ep-seite2.html', 'Entwicklungsplan – Seite 2'],
         ['antrag-be.html', 'Antrag BE'],
         ['unterlagen-anfordern.html', 'BO-Unterlagen anfordern'],
+        ['bo-statistik.html', 'BO-Statistik'],
         ['profil.html', 'Mein Profil'],
         ['tn-zertifikat.html', 'TN-Zertifikat · geplant']
       ];
