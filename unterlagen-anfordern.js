@@ -2,7 +2,7 @@
 (()=>{
 const $=id=>document.getElementById(id);
 const val=id=>($(id)?.value||'').trim();
-const fields=['child','birth','since','className','oldSchool','oldContact','guardian','phone','address','newSchool','advisor','role','schoolAddress','salutation','contactSurname','email'];
+const fields=['child','birth','childGender','since','className','oldSchool','oldContact','guardian','phone','address','newSchool','advisor','role','schoolAddress','salutation','contactSurname','email'];
 function data(){return Object.fromEntries(fields.map(k=>[k,val(k)]));}
 function dateDE(s){if(!s)return '';const [y,m,d]=s.split('-');return d?d+'.'+m+'.'+y:m+'.'+y;}
 function monthDE(s){if(!s)return 'MM/JJJJ';const [y,m]=s.split('-');return m+'/'+y;}
@@ -46,10 +46,10 @@ async function createPdf(){
 }
 function makeMail(){
  requireFields(['child','since','oldSchool','newSchool']);
- const d=data(),name=d.child,month=monthDE(d.since),person=d.contactSurname;
+ const d=data(),name=d.child,month=monthDE(d.since),person=d.contactSurname,studentWord=d.childGender==='m'?'Schüler':'Schülerin',studentLower=d.childGender==='m'?'Schüler':'Schülerin';
  let greeting='Sehr geehrte Kollegin / sehr geehrter Kollege';if(d.salutation==='frau')greeting='Sehr geehrte Frau'+(person?' '+person:'');if(d.salutation==='herr')greeting='Sehr geehrter Herr'+(person?' '+person:'');
  const subject='Betreff: Anfrage zu Unterlagen für '+name;
- const body=[subject,'',greeting+',','', 'ich möchte Sie informieren, dass Ihre ehemalige Schülerin / Ihr ehemaliger Schüler '+name+' seit '+month+' Schüler/in der '+(d.newSchool||'aktuellen Schule')+' ist und am Projekt Praxisberatung teilnimmt. Für die Fortführung der Berufsorientierung benötige ich alle relevanten Unterlagen (AC-Profil und die Seiten 1 und 2 des Entwicklungsplans), sofern diese vorhanden sind.','', 'Es reichen digitale Kopien oder Scans per E-Mail. Die Zustimmung der Sorgeberechtigten habe ich dieser E-Mail als PDF-Scan beigefügt.','', 'Ich danke Ihnen im Voraus für Ihre Unterstützung.','', 'Kollegiale Grüße',d.advisor,d.role].filter(x=>x!==undefined).join('\n');
+ const body=[subject,'',greeting+',','', 'ich möchte Sie informieren, dass Ihre ehemalige '+studentWord+' '+name+' seit '+month+' '+studentLower+' der '+(d.newSchool||'aktuellen Schule')+' ist und am Projekt Praxisberatung teilnimmt. Für die Fortführung der Berufsorientierung benötige ich alle relevanten Unterlagen (AC-Profil und die Seiten 1 und 2 des Entwicklungsplans), sofern diese vorhanden sind.','', 'Es reichen digitale Kopien oder Scans per E-Mail. Die Zustimmung der Sorgeberechtigten habe ich dieser E-Mail als PDF-Scan beigefügt.','', 'Ich danke Ihnen im Voraus für Ihre Unterstützung.','', 'Kollegiale Grüße',d.advisor,d.role].filter(x=>x!==undefined).join('\n');
  $('mailOutput').value=body;$('mailStatus').textContent='E-Mail-Text erstellt. Bitte Anrede, Namen, Schule und Zeitraum prüfen.';
 }
 $('makePdf').addEventListener('click',()=>{try{createPdf().catch(e=>$('pdfStatus').textContent='PDF konnte nicht erstellt werden: '+e.message);}catch(e){$('pdfStatus').textContent=e.message;}});
