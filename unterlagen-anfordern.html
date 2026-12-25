@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive"><title>BO-Unterlagen anfordern · Praxisberater-Tools</title>
+<script src="access.js?v=164"></script><script>PAAccess.requireLink(false);</script>
+<link rel="stylesheet" href="style.css?v=167"><script src="theme.js?v=1621"></script><script defer src="tool-nav.js?v=1632"></script>
+<link rel="stylesheet" href="profil.css?v=1614"><script src="profil.js?v=1616"></script>
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:13px}.grid label{display:flex;flex-direction:column;gap:5px;font-weight:600;font-size:.92rem}.grid input,.grid textarea{width:100%;padding:9px;border:1px solid #b5c5d7;border-radius:7px;font:inherit}.grid .wide{grid-column:1/-1}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.actions button.secondary{background:#e5edf7;color:#173957;border:1px solid #8ca7c4}.help{font-size:.9rem;color:#596b80}.output{width:100%;min-height:240px;padding:12px;border:1px solid #b5c5d7;border-radius:8px;font:14px/1.5 ui-monospace,monospace}
+</style></head>
+<body><header><div class="wrap"><h1>BO-Unterlagen anfordern <small>Praxisberater-Tools · neues Werkzeug</small></h1><span class="signature">made with ❤️ in Klotzsche</span><nav id="mainNavigation" hidden></nav></div></header>
+<main class="wrap" id="app" hidden>
+<section class="privacy"><h2>Unterlagen von der vorherigen Schule anfordern</h2><p>Erstellt ein Einwilligungsblatt für die Sorgeberechtigten als PDF sowie eine passende E-Mail an die ehemalige Schule. Die Eingaben bleiben lokal im Browser.</p></section>
+<section class="panel"><h2>1. Angaben zur Schülerin / zum Schüler</h2><div class="grid">
+<label>Name des Kindes *<input id="child" placeholder="Vorname Nachname"></label>
+<label>Geburtsdatum<input id="birth" type="date"></label>
+<label>Seit wann an der neuen Schule? *<input id="since" type="month"></label>
+<label>Klasse (optional)<input id="className" placeholder="z. B. 7b"></label>
+<label class="wide">Ehemalige Schule *<input id="oldSchool" placeholder="Name und ggf. Anschrift der vorherigen Schule"></label>
+<label>Name der ehemaligen Klassenleitung / Ansprechperson<input id="oldContact" placeholder="z. B. Frau Müller"></label>
+</div></section>
+<section class="panel"><h2>2. Angaben der Sorgeberechtigten</h2><div class="grid">
+<label>Name der Sorgeberechtigten *<input id="guardian" placeholder="Vorname Nachname"></label>
+<label>Telefonnummer (optional)<input id="phone" type="tel"></label>
+<label class="wide">Anschrift<input id="address" placeholder="Straße, PLZ Ort"></label>
+</div><p class="help">Die Angaben werden ausschließlich in das Einwilligungsblatt übernommen.</p></section>
+<section class="panel"><h2>3. Aktuelle Schule und Praxisberatung</h2><p class="help">Keine persönlichen Daten sind voreingetragen. Du kannst alles händisch ausfüllen oder dein vorhandenes PA-Tools-JSON-Profil importieren. Aus dem Profil werden Name, Funktion, Schule und Schulanschrift übernommen, soweit hinterlegt.</p><div class="grid">
+<label class="wide">Aktuelle Schule<input id="newSchool" placeholder="Name der aktuellen Schule"></label>
+<label>Name Praxisberater/in<input id="advisor" placeholder="Vorname Nachname"></label>
+<label>Funktion<input id="role" placeholder="Praxisberater/in"></label>
+<label class="wide">Schulanschrift<input id="schoolAddress" placeholder="Straße, PLZ Ort"></label>
+</div><div class="actions"><button type="button" id="applyProfile" class="secondary">Vorhandenes JSON-Profil übernehmen</button><label class="secondary" style="display:inline-flex;align-items:center;padding:10px 16px;border-radius:8px;border:1px solid #8ca7c4;background:#e5edf7;color:#173957;cursor:pointer">JSON-Profil importieren <input id="profileFile" type="file" accept=".json,application/json" hidden></label><button type="button" id="exportProfile" class="secondary">Angaben als JSON-Profil speichern</button></div><p id="profileStatus" class="help" aria-live="polite">Noch keine Profilangaben übernommen.</p></section>
+<section class="panel"><h2>4. Unterlagen und Einwilligung</h2><p>Die Sorgeberechtigten erteilen die Zustimmung, dass die aktuelle Schule bei der vorherigen Schule folgende Unterlagen anfordert und für die weitere Berufsorientierung nutzt:</p><ul><li>AC-Profil / Auswertung des Assessment-Centers bzw. der Potenzialanalyse, sofern vorhanden</li><li>Entwicklungsplan – Seiten 1 und 2, sofern vorhanden</li></ul><p class="help">Das Einwilligungsblatt enthält diese Angaben bereits. Es wird ausgedruckt, von den Sorgeberechtigten unterschrieben und anschließend eingescannt oder fotografiert.</p><div class="actions"><button id="makePdf" type="button">Einwilligungsblatt als PDF erstellen</button></div><p id="pdfStatus" class="help" role="status" aria-live="polite"></p></section>
+<section class="panel"><h2>5. E-Mail an die ehemalige Schule</h2><div class="grid"><label>Anrede / Geschlecht der Ansprechperson<select id="salutation"><option value="neutral">Kollegin / Kollege</option><option value="frau">Frau</option><option value="herr">Herr</option></select></label><label>Nachname der Ansprechperson<input id="contactSurname" placeholder="Nachname"></label><label>E-Mail-Adresse (optional)<input id="email" type="email" placeholder="sekretariat@schule.de"></label></div><div class="actions"><button id="makeMail" type="button">E-Mail-Text erstellen</button><button id="copyMail" type="button" class="secondary">Text kopieren</button><button id="downloadMail" type="button" class="secondary">Als TXT speichern</button></div><p id="mailStatus" class="help" role="status" aria-live="polite"></p><textarea id="mailOutput" class="output" placeholder="Hier erscheint die E-Mail als Plain Text …"></textarea></section>
+</main><script>if(PAAccess.allowed())document.getElementById('app').hidden=false;</script>
+<script src="js/pdf-lib.min.js"></script><script src="profil.js?v=1616"></script><script src="unterlagen-anfordern.js?v=1"></script>
+<footer class="wrap">Praxisberater-Tools · BO-Unterlagen anfordern · made with ❤️ in Klotzsche</footer></body></html>
