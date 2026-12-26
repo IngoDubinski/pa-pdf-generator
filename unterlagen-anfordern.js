@@ -5,7 +5,7 @@ const val=id=>($(id)?.value||'').trim();
 const fields=['child','birth','childGender','since','className','oldSchool','oldContact','guardian','phone','address','newSchool','advisor','role','schoolAddress','salutation','contactSurname','email'];
 function data(){return Object.fromEntries(fields.map(k=>[k,val(k)]));}
 function dateDE(s){if(!s)return '';const [y,m,d]=s.split('-');return d?d+'.'+m+'.'+y:m+'.'+y;}
-function monthDE(s){const match=/^(\\d{4})-(\\d{2})$/.exec(String(s||'').trim());if(!match)throw Error('Bitte den Eintrittsmonat vollständig auswählen.');return match[2]+'/'+match[1];}
+function monthDE(s){const match=/^(\d{4})-(\d{2})$/.exec(String(s||'').trim());if(!match)throw Error('Bitte den Eintrittsmonat vollständig auswählen.');return match[2]+'/'+match[1];}
 function requireFields(ids){const missing=ids.filter(k=>!val(k));if(missing.length){$(missing[0]).focus();throw Error('Bitte Pflichtfeld ausfüllen: '+missing.map(k=>({child:'Name des Kindes',since:'Eintrittsmonat',oldSchool:'Ehemalige Schule',guardian:'Name der Sorgeberechtigten',newSchool:'Aktuelle Schule'}[k]||k)).join(', '));}}
 function safeName(s){return (s||'Kind').replace(/[^\p{L}\p{N}-]+/gu,'_').replace(/^_|_$/g,'');}
 function applyProfile(p){if(!p||typeof p!=='object')throw Error('Das JSON-Profil ist ungültig.');const map={advisor:p.advisor||p.name,role:p.role,newSchool:p.newSchool||p.school,schoolAddress:p.schoolAddress};for(const [id,value] of Object.entries(map))if(value)$(id).value=String(value);$('profileStatus').textContent='Profilangaben übernommen. Bitte die Angaben prüfen und bei Bedarf ergänzen.';}
@@ -44,12 +44,46 @@ async function createPdf(){
  const bytes=await pdf.save(),blob=new Blob([bytes],{type:'application/pdf'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Einwilligung_BO-Unterlagen_'+safeName(d.child)+'.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(url),20000);
  $('pdfStatus').textContent='PDF erstellt. Bitte ausdrucken und unterschreiben lassen.';
 }
+
+function xmlEsc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function docxParagraph(text,opts={}){const bold=opts.bold?'<w:b/>':'';const size=opts.size||22;const color=opts.color||'1F2937';return '<w:p><w:pPr><w:spacing w:after="'+(opts.after??120)+'"/></w:pPr><w:r><w:rPr>'+bold+'<w:color w:val="'+color+'"/><w:sz w:val="'+size+'"/></w:rPr><w:t xml:space="preserve">'+xmlEsc(text)+'</w:t></w:r></w:p>';}
+async function createDocx(){
+ requireFields(['child','since','oldSchool','guardian','newSchool']);
+ if(!window.JSZip)throw Error('DOCX-Bibliothek konnte nicht geladen werden. Bitte Seite neu laden.');
+ const d=data(),parts=[];
+ parts.push(docxParagraph('EINWILLIGUNG ZUR ANFORDERUNG VON BO-UNTERLAGEN',{bold:true,size:30,color:'004878',after:100}));
+ parts.push(docxParagraph('im Rahmen der Praxisberatung Sachsen',{size:20,color:'596B80',after:360}));
+ const para='Ich / Wir, Sorgeberechtigte/r von '+d.child+(d.birth?' (geboren am '+dateDE(d.birth)+')':'')+', erkläre/n mich / uns damit einverstanden, dass die nachfolgend genannte aktuelle Schule bei der bisherigen Schule meines / unseres Kindes die vorhandenen Unterlagen zur Berufsorientierung anfordert und einsieht.';
+ parts.push(docxParagraph(para,{after:260}));
+ const field=(label,value)=>{parts.push(docxParagraph(label,{bold:true,size:18,color:'004878',after:40}));parts.push(docxParagraph(value||'—',{after:180}));};
+ field('Name der Sorgeberechtigten',d.guardian);field('Anschrift',d.address);field('Telefonnummer',d.phone);
+ field('Aktuelle Schule',d.newSchool);field('Praxisberater/in',d.advisor+(d.role?' · '+d.role:''));field('Schulanschrift',d.schoolAddress);
+ field('Name des Kindes',d.child);field('Geburtsdatum',dateDE(d.birth));field('Bisherige / ehemalige Schule',d.oldSchool);
+ parts.push(docxParagraph('Einwilligung umfasst folgende Unterlagen:',{bold:true,after:100}));
+ parts.push(docxParagraph('• AC-Profil / Auswertung der Potenzialanalyse bzw. des Assessment-Centers, sofern vorhanden.',{after:80}));
+ parts.push(docxParagraph('• Entwicklungsplan – Seiten 1 und 2, sofern vorhanden.',{after:220}));
+ parts.push(docxParagraph('Die Unterlagen dürfen in Kopie oder als digitale Scans an die aktuelle Schule übermittelt und dort zur Fortführung der Berufsorientierung im Rahmen der Praxisberatung verwendet werden.',{after:180}));
+ parts.push(docxParagraph('Diese Einwilligung ist freiwillig und kann mit Wirkung für die Zukunft widerrufen werden.',{after:360}));
+ parts.push(docxParagraph('Ort, Datum: __________________________________________',{after:500}));
+ parts.push(docxParagraph('_______________________________________________________',{after:50}));
+ parts.push(docxParagraph('Unterschrift der / des Sorgeberechtigten',{size:18,color:'596B80',after:300}));
+ parts.push(docxParagraph('Bitte unterschrieben an den Praxisberater zurückgeben.',{size:18,color:'596B80'}));
+ const zip=new JSZip();
+ zip.file('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+ zip.file('_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+ zip.file('word/document.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'+parts.join('')+'<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134"/></w:sectPr></w:body></w:document>');
+ const blob=await zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Einwilligung_BO-Unterlagen_'+safeName(d.child)+'.docx';a.click();setTimeout(()=>URL.revokeObjectURL(url),20000);
+ $('docxStatus').textContent='DOCX erstellt. In Word oder LibreOffice öffnen, prüfen und ausdrucken.';
+}
+$('makeDocx').addEventListener('click',()=>{try{createDocx().catch(e=>$('docxStatus').textContent='DOCX konnte nicht erstellt werden: '+e.message);}catch(e){$('docxStatus').textContent=e.message;}});
+
 function makeMail(){
  requireFields(['child','since','oldSchool','newSchool']);
- const d=data(),name=d.child,month=monthDE(d.since),person=d.contactSurname,studentWord=d.childGender==='m'?'Schüler':'Schülerin',formerStudent=d.childGender==='m'?'Ihr ehemaliger Schüler':'Ihre ehemalige Schülerin';
+ const d=data(),name=d.child,month=monthDE(d.since),person=d.contactSurname,studentWord=d.childGender==='m'?'Schüler':'Schülerin';
  let greeting='Sehr geehrte Kollegin / sehr geehrter Kollege';if(d.salutation==='frau')greeting='Sehr geehrte Frau'+(person?' '+person:'');if(d.salutation==='herr')greeting='Sehr geehrter Herr'+(person?' '+person:'');
  const subject='Betreff: Anfrage zu Unterlagen für '+name;
- const body=[subject,'',greeting+',','', 'ich möchte Sie informieren, dass Ihre ehemalige '+studentWord+' '+name+' seit '+month+' '+studentLower+' der '+(d.newSchool||'aktuellen Schule')+' ist und am Projekt Praxisberatung teilnimmt. Für die Fortführung der Berufsorientierung benötige ich alle relevanten Unterlagen (AC-Profil und die Seiten 1 und 2 des Entwicklungsplans), sofern diese vorhanden sind.','', 'Es reichen digitale Kopien oder Scans per E-Mail. Die Zustimmung der Sorgeberechtigten habe ich dieser E-Mail als PDF-Scan beigefügt.','', 'Ich danke Ihnen im Voraus für Ihre Unterstützung.','', 'Kollegiale Grüße',d.advisor,d.role].filter(x=>x!==undefined).join('\n');
+ const body=[subject,'',greeting+',','', 'ich möchte Sie informieren, dass '+(d.childGender==='m'?'Ihr ehemaliger Schüler':'Ihre ehemalige Schülerin')+' '+name+' seit '+month+' Schüler/in der '+(d.newSchool||'aktuellen Schule')+' ist und am Projekt Praxisberatung teilnimmt. Für die Fortführung der Berufsorientierung benötige ich alle relevanten Unterlagen (AC-Profil und die Seiten 1 und 2 des Entwicklungsplans), sofern diese vorhanden sind.','', 'Es reichen digitale Kopien oder Scans per E-Mail. Die Zustimmung der Sorgeberechtigten habe ich dieser E-Mail als PDF-Scan beigefügt.','', 'Ich danke Ihnen im Voraus für Ihre Unterstützung.','', 'Kollegiale Grüße',d.advisor,d.role].filter(x=>x!==undefined).join('\n');
  $('mailOutput').value=body;$('mailStatus').textContent='E-Mail-Text erstellt. Bitte Anrede, Namen, Schule und Zeitraum prüfen.';
 }
 $('makePdf').addEventListener('click',()=>{try{createPdf().catch(e=>$('pdfStatus').textContent='PDF konnte nicht erstellt werden: '+e.message);}catch(e){$('pdfStatus').textContent=e.message;}});
